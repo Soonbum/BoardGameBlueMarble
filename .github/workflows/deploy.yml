@@ -1,4 +1,4 @@
-name: GitHub Pages 배포
+name: 테스트와 배포
 
 on:
   push:
@@ -25,11 +25,14 @@ jobs:
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
+        if: ${{ !github.event.repository.private }}
         with:
           path: dist
 
   deploy:
     needs: build
+    # 비공개 저장소에서는 Pages를 쓸 수 없으므로 테스트와 빌드만 한다.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       pages: write

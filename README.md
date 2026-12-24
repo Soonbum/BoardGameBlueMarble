@@ -14,10 +14,21 @@ npm test         # 규칙·저장 테스트
 npm run build    # dist/에 정적 파일 생성
 ```
 
-## 배포
+## PC와 폰에서 플레이
 
-`main`에 올라간 코드는 테스트와 빌드를 통과하면 GitHub Actions가 <https://soonbum.github.io/BoardGameBlueMarble/>에 배포합니다.
-처음 한 번은 저장소 Settings → Pages → Source를 **GitHub Actions**로 바꿔야 합니다.
+저장소가 비공개라 인터넷 주소로는 열리지 않습니다. PC에서 게임을 켜고 같은 와이파이의 폰으로 접속합니다.
+
+1. PC에 [Node.js](https://nodejs.org) 22 이상을 설치합니다.
+2. 저장소를 받은 폴더에서 처음 한 번 `npm install`을 실행합니다.
+3. `npm run play`를 실행합니다.
+4. PC에서는 `Local` 주소를, 폰에서는 `Network` 주소(예: `http://192.168.0.10:4173/`)를 엽니다.
+
+폰에서 열리지 않으면 PC와 폰이 같은 와이파이인지, Windows 방화벽에서 Node.js의 개인 네트워크 접속을 허용했는지 확인하세요.
+끝낼 때는 실행한 창에서 Ctrl+C를 누릅니다. 업데이트를 받을 때는 `git pull` 뒤에 `npm install`과 `npm run play`를 다시 실행합니다.
+
+## 자동 확인
+
+`main`에 올라간 코드는 GitHub Actions가 테스트하고 빌드합니다. 저장소가 공개이고 Settings → Pages → Source가 **GitHub Actions**이면 GitHub Pages에도 배포합니다.
 
 ## 규칙
 
