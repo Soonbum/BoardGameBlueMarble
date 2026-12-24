@@ -13,7 +13,7 @@ export const MAX_LOAN = 100 * MAN
 /** 대출은 이 단위로 빌리고, 한 바퀴마다 이만큼 자동으로 갚는다. */
 export const LOAN_UNIT = 10 * MAN
 export const DONATION = 15 * MAN
-/** 특수 무전기를 은행에 팔 때 받는 돈 */
+/** 특수 무전기를 다른 플레이어에게 팔 때 받는 돈 */
 export const RADIO_PRICE = 20 * MAN
 /** 남이 가진 콜롬비아호로 우주여행을 떠날 때 내는 돈 */
 export const FLIGHT_FEE = 20 * MAN
@@ -156,7 +156,7 @@ export function canCover(g: GameState): boolean {
   if (!g.due) return true
   const means = g.status[g.turn].cash +
     landsOf(g, g.turn).reduce((sum, t) => sum + landRefund(g, t), 0) +
-    loanRoom(g) + (heldCard(g, 'radio') === undefined ? 0 : RADIO_PRICE)
+    loanRoom(g)
   return means >= g.due.amount
 }
 
@@ -387,7 +387,7 @@ export const skipLand = (g: GameState) => act(g, g.phase === 'buy', (n) => {
   finish(n)
 })
 
-/** prize는 장기자랑에서 한 사람이 주는 상금이다. */
+/** prize는 파티 초대권의 상금이다. */
 export const applyCard = (g: GameState, prize = 0) => act(g, g.phase === 'card' && g.card !== null && PRIZES.includes(prize), (n) => {
   const index = n.card!
   const { effect, title } = CARDS[index]
@@ -400,19 +400,13 @@ export const applyCard = (g: GameState, prize = 0) => act(g, g.phase === 'card' 
     return finish(n)
   }
   n.discard.push(index)
-  const collect = (each: number) => {
-    for (const i of alive(n)) {
-      if (i === n.turn) continue
-      const paid = Math.min(each, n.status[i].cash)
-      n.status[i].cash -= paid
-      p.cash += paid
-    }
-    finish(n)
-  }
   const fee = (amount: number, to: Due['to']) => (amount > 0 ? charge(n, { kind: 'fee', amount, to }) : finish(n))
   switch (effect.type) {
     case 'gain':
       p.cash += effect.amount
+      return finish(n)
+    case 'talent':
+      p.cash += prize
       return finish(n)
     case 'lose': return fee(effect.amount, 'bank')
     case 'goto': return advance(n, (effect.tile - p.tile + TILE_COUNT) % TILE_COUNT)
@@ -444,8 +438,14 @@ export const applyCard = (g: GameState, prize = 0) => act(g, g.phase === 'card' 
       }
       return finish(n)
     }
-    case 'talent': return collect(prize)
-    case 'collect': return collect(effect.each)
+    case 'collect':
+      for (const i of alive(n)) {
+        if (i === n.turn) continue
+        const paid = Math.min(effect.each, n.status[i].cash)
+        n.status[i].cash -= paid
+        p.cash += paid
+      }
+      return finish(n)
     case 'upkeep': {
       const rates = [0, effect.villa, effect.villa * 2, effect.tower, effect.hotel]
       const total = landsOf(n, n.turn).reduce((sum, t) => sum + rates[n.lands[t]!.building], 0)
@@ -491,10 +491,16 @@ export const useRadio = (g: GameState) =>
     n.notice = '무전기로 구조를 불렀습니다. 주사위를 굴리세요.'
   })
 
-export const canSellRadio = (g: GameState) =>
-  ['roll', 'travel', 'buy', 'pay', 'end', 'build'].includes(g.phase) && heldCard(g, 'radio') !== undefined
-export const sellRadio = (g: GameState) => act(g, canSellRadio(g), (n) => {
-  useHeld(n, heldCard(n, 'radio')!)
+/** 무전기를 살 수 있는 사람. 살지는 그 사람이 정하므로 파산을 따질 때는 넣지 않는다. */
+export const radioBuyers = (g: GameState) =>
+  g.phase !== 'card' && g.phase !== 'over' && heldCard(g, 'radio') !== undefined
+    ? alive(g).filter((i) => i !== g.turn && g.status[i].cash >= RADIO_PRICE)
+    : []
+export const sellRadio = (g: GameState, buyer: number) => act(g, radioBuyers(g).includes(buyer), (n) => {
+  const card = heldCard(n, 'radio')!
+  me(n).held = me(n).held.filter((c) => c !== card)
+  n.status[buyer].held.push(card)
+  n.status[buyer].cash -= RADIO_PRICE
   me(n).cash += RADIO_PRICE
 })
 
@@ -511,8 +517,7 @@ export const payPartly = (g: GameState) => act(g, g.due !== null && g.due.kind !
 /** 이용료를 마련할 방법이 없을 때만 파산한다. 남은 현금은 받을 사람에게 가고 땅은 주인 없는 땅이 된다. */
 export const goBankrupt = (g: GameState) => act(g, g.due?.kind === 'toll' && !canCover(g), (n) => {
   const p = me(n)
-  const radio = heldCard(n, 'radio') === undefined ? 0 : RADIO_PRICE
-  const spare = p.cash + radio + landsOf(n, n.turn).reduce((sum, t) => sum + landRefund(n, t), 0)
+  const spare = p.cash + landsOf(n, n.turn).reduce((sum, t) => sum + landRefund(n, t), 0)
   give(n, spare, n.due!.to)
   for (const t of landsOf(n, n.turn)) n.lands[t] = null
   n.discard.push(...p.held)
