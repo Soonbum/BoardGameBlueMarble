@@ -265,6 +265,9 @@ tr[data-now] { background: #f7d774; font-weight: 700; }
 .sell { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 .sell button { min-height: 44px; font-size: 14px; }
 
+.warning { margin-top: 8px; padding: 12px; border: 2px solid var(--red); border-radius: 8px; background: #fff; }
+.warning strong { color: #a83420; }
+
 .amount { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px minmax(110px, 1fr); align-items: center; gap: 8px; margin-bottom: 12px; }
 .amount button { min-height: 48px; padding: 0; }
 .amount output { text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }

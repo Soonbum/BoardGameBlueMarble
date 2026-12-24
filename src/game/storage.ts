@@ -53,7 +53,7 @@ const isPlayer = (v: unknown): v is Player =>
   isBool(v.flying) && isBool(v.home) && isBool(v.bankrupt) && isCards(v.held)
 
 const isDue = (v: unknown, last: number): v is Due =>
-  isObject(v) && ['toll', 'repay', 'fee'].includes(v.kind as string) && isInt(v.amount, 1) &&
+  isObject(v) && ['toll', 'fee'].includes(v.kind as string) && isInt(v.amount, 1) &&
   (isInt(v.to, 0, last) || ['bank', 'fund', 'others'].includes(v.to as string))
 
 /** 저장본이 망가졌거나 형식이 다르면 null */

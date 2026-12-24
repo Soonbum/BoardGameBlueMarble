@@ -5,7 +5,11 @@ import * as e from './engine'
 import type { GameState, Player } from './engine'
 import { defaultSettings, parseGame } from './storage'
 
-const start = (count = 2, mode: e.DeckMode = 'ordered') => e.createGame(defaultSettings().players.slice(0, count), mode)
+/** 금액을 따지기 쉽게 인원과 상관없이 300만원으로 시작한다. */
+const start = (count = 2): GameState => {
+  const g = e.createGame(defaultSettings().players.slice(0, count), 'ordered')
+  return { ...g, status: g.status.map((s) => ({ ...s, cash: 300 })) }
+}
 /** 상황을 만들기 위해 상태를 바꾼 복사본 */
 const setup = (change: (g: GameState) => void, count = 2) => {
   const g = structuredClone(start(count))
@@ -26,6 +30,24 @@ it('보드는 네 모서리에 특수 칸이 있는 36칸이다', () => {
   expect([0, 9, 18, 27].map((i) => TILES[i].kind)).toEqual(['start', 'island', 'fund', 'terminal'])
   expect(TILES[34].name).toBe('부산')
   expect(TILES[19].name).toBe('리스본')
+})
+
+it('두 명이면 600만원, 더 많으면 300만원으로 시작한다', () => {
+  const cash = (n: number) => e.createGame(defaultSettings().players.slice(0, n), 'ordered').status.map((s) => s.cash)
+  expect([cash(2), cash(3), cash(4)]).toEqual([[600, 600], [300, 300, 300], [300, 300, 300, 300]])
+})
+
+it('빈 땅은 그 칸에 섰을 때만 살 수 있다', () => {
+  for (const phase of ['roll', 'travel', 'card', 'pay', 'end', 'build'] as const) {
+    const g = setup((s) => { s.phase = phase; p(s).tile = 4 })
+    expect(e.buyLand(g)).toBe(g)
+  }
+  // 지나간 칸은 사지지 않고, 선 칸만 산다.
+  const g = e.buyLand(e.rollDice(start(), [1, 3]))
+  expect(g.lands.flatMap((l, i) => (l ? [i] : []))).toEqual([4])
+  // 사지 않고 넘기면 기회가 끝난다.
+  const skipped = e.skipLand(e.rollDice(start(), [1, 3]))
+  expect(e.buyLand(skipped)).toBe(skipped)
 })
 
 describe('1회전', () => {
@@ -111,30 +133,40 @@ describe('대출과 파산', () => {
     expect(e.borrow(g, 5)).toBe(g)
     expect(p(e.repay(g, 70))).toMatchObject({ cash: 300, debt: 0 })
   })
-  const home = (cash: number, debt: number, more: (g: GameState) => void = () => {}) =>
-    e.rollDice(second((g) => { Object.assign(p(g), { cash, debt, tile: 32 }); more(g) }), [1, 5])
-  it('한 바퀴마다 10만원을 갚고 월급을 받은 뒤 도착한 칸을 처리한다', () => {
-    let g = home(50, 40)
-    expect(g).toMatchObject({ phase: 'pay', due: { kind: 'repay', amount: 10 } })
-    g = e.payDue(g)
+  const home = (cash: number, debt: number) =>
+    e.rollDice(second((g) => { Object.assign(p(g), { cash, debt, tile: 32 }) }), [1, 5])
+  it('출발지를 지나면 월급에서 10만원을 자동으로 갚고 도착한 칸을 처리한다', () => {
+    const g = home(50, 40)
     expect(p(g)).toMatchObject({ cash: 60, debt: 30, tile: 2 })
     expect(g.phase).toBe('buy')
   })
-  it('남은 빚이 적으면 그만큼만 갚는다', () => {
-    expect(home(50, 6).due!.amount).toBe(6)
+  it('남은 빚이 적으면 그만큼만 갚고, 현금이 없어도 상환으로 파산하지 않는다', () => {
+    expect(p(home(50, 6))).toMatchObject({ cash: 64, debt: 0 })
+    expect(p(home(0, 100))).toMatchObject({ cash: 10, debt: 90, bankrupt: false })
   })
-  it('상환금은 대출로 막지 못하고, 팔 것이 없으면 파산한다', () => {
-    const g = home(4, 40)
-    expect(e.borrow(g, 10)).toBe(g)
-    expect(e.canCover(g)).toBe(false)
-    expect(e.goBankrupt(g)).toMatchObject({ phase: 'over', fallen: [0] })
+  const toll = (amount: number, change: (g: GameState) => void = () => {}) => second((g) => {
+    g.phase = 'pay'
+    g.due = { kind: 'toll', amount, to: 1 }
+    p(g).cash = 5
+    change(g)
   })
-  it('팔 땅이 있으면 파산하지 않고 팔아서 갚는다', () => {
-    let g = home(4, 40, (s) => { s.lands[35] = { owner: 0, building: 1 } })
+  it('이용료는 대출로 낼 수 있으면 파산하지 않고, 대출해도 모자라면 파산한다', () => {
+    const near = toll(105)
+    expect(e.goBankrupt(near)).toBe(near)
+    expect(p(e.payDue(e.borrow(near, 100)))).toMatchObject({ cash: 0, debt: 100 })
+    expect(e.goBankrupt(toll(106))).toMatchObject({ phase: 'over', fallen: [0] })
+  })
+  it('팔 땅이 있으면 팔아서 낼 수 있다', () => {
+    const g = toll(130, (s) => { s.lands[35] = { owner: 0, building: 1 } })
     expect(e.goBankrupt(g)).toBe(g)
-    g = e.sellLand(g, 35)
-    expect(p(g).cash).toBe(4 + 27 + 10)
-    expect(p(e.payDue(g)).debt).toBe(30)
+    expect(p(e.sellLand(g, 35)).cash).toBe(5 + 27 + 10)
+  })
+  it('열쇠나 기부금은 모자라도 가진 돈만 내고 파산하지 않는다', () => {
+    const g = toll(15, (s) => { s.due = { kind: 'fee', amount: 15, to: 'fund' }; p(s).debt = 100 })
+    expect(e.goBankrupt(g)).toBe(g)
+    const next = e.payPartly(g)
+    expect(next).toMatchObject({ phase: 'end', fund: 5 })
+    expect(p(next)).toMatchObject({ cash: 0, bankrupt: false })
   })
   it('돈을 낼 때는 건물을 줄이기만 할 수 있다', () => {
     const g = second((s) => {
@@ -264,7 +296,7 @@ function bot(g: GameState, random: () => number): GameState {
     case 'buy': return random() < 0.9 && s.cash >= landAt(s.tile)!.price ? e.buyLand(g) : e.skipLand(g)
     case 'card': return e.applyCard(g)
     case 'pay': {
-      for (const action of [e.useVoucher, e.payDue, e.goBankrupt]) if (action(g) !== g) return action(g)
+      for (const action of [e.useVoucher, e.payDue, e.payPartly, e.goBankrupt]) if (action(g) !== g) return action(g)
       const loan = e.borrow(g, 10)
       return loan !== g ? loan : e.sellLand(g, pick(e.landsOf(g, g.turn)))
     }

@@ -28,7 +28,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 const throwDice = (): Dice => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]
 
-const DUE_NAMES = { toll: '이용료', repay: '대출 상환금', fee: '낼 돈' }
+const DUE_NAMES = { toll: '이용료', fee: '낼 돈' }
 
 /** 지금 할 일을 설명하는 한 문장 */
 function message(g: GameState): string {
@@ -49,7 +49,7 @@ function message(g: GameState): string {
       const { kind, amount, to } = g.due!
       const owner = typeof to === 'number' ? `${g.players[to].name}의 ${TILES[me.tile].name}. ` : ''
       const short = amount - me.cash
-      const need = !engine.canCover(g) ? ' 가진 것을 다 팔아도 모자랍니다.' : short > 0 ? ` ${won(short)}이 모자랍니다.` : ''
+      const need = !engine.canCover(g) ? ' 대출하고 다 팔아도 모자랍니다.' : short > 0 ? ` ${won(short)}이 모자랍니다.` : ''
       return `${owner}${DUE_NAMES[kind]} ${won(amount)}.${need}`
     }
     case 'end': return g.notice || '차례를 마치세요.'
@@ -67,6 +67,9 @@ function withTopic(word: string) {
 function PayActions({ game, play }: { game: GameState; play: Play }) {
   const { cash } = game.status[game.turn]
   const { amount, kind } = game.due!
+  if (!engine.canCover(game) && kind === 'fee') {
+    return <button type="button" className="primary" onClick={() => play(engine.payPartly)}>가진 돈만 내기</button>
+  }
   if (!engine.canCover(game) && !(kind === 'toll' && engine.heldCard(game, 'voucher') !== undefined)) {
     return <button type="button" className="primary" onClick={() => play(engine.goBankrupt)}>파산하기</button>
   }

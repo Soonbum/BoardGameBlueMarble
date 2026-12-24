@@ -27,7 +27,7 @@ export function BankDialog({ game, play, onClose }: { game: GameState; play: Pla
       <p className="lead">현금 <b>{won(cash)}</b> · 빚 <b>{won(debt)}</b> (한도 {won(MAX_LOAN)})</p>
       <Amount label="빌리기" max={loanRoom(game)} enabled={canBorrow(game)} onSubmit={(n) => play((g) => borrow(g, n))} />
       <Amount label="갚기" max={payable} enabled={canRepay(game)} onSubmit={(n) => play((g) => repay(g, n))} />
-      <p>이자는 없습니다. 빚이 있으면 출발 공항을 지날 때마다 {won(LOAN_UNIT)}을 갚고, 갚지 못하면 파산합니다.</p>
+      <p>이자는 없습니다. 빚이 있으면 출발 공항을 지날 때마다 월급에서 {won(LOAN_UNIT)}을 자동으로 갚습니다.</p>
     </Modal>
   )
 }

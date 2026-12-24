@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { BUILDING_NAMES, BUILDINGS, landAt, TILES, tollOf } from '../game/board'
+import {
+  BUILDING_NAMES, buildingCost, BUILDINGS, landAt, TILES, tollOf, type Building,
+} from '../game/board'
 import {
   buildingChange, canSell, canSetBuilding, landRefund, landsOf, sellLand, setBuilding, type GameState,
 } from '../game/engine'
@@ -11,10 +13,34 @@ interface Props { game: GameState; play: Play }
 
 const signed = (cost: number) => (cost > 0 ? `−${won(cost)}` : cost < 0 ? `+${won(-cost)}` : '0원')
 
+function landWarning(g: GameState, tile: number) {
+  const { building } = g.lands[tile]!
+  const paid = landAt(tile)!.price + buildingCost(tile, building)
+  return `${building > 0 ? '땅과 건물' : '땅'}을 ${won(paid)}에 샀지만 ${won(landRefund(g, tile))}에 팔립니다.`
+}
+
+function buildingWarning(g: GameState, tile: number, to: Building) {
+  const { building } = g.lands[tile]!
+  const refund = -buildingChange(g, tile, building === 2 && to === 1 ? 1 : 0)
+  if (building === 2 && to === 1) return `별장 1채를 ${won(refund)}에 팝니다.`
+  const sale = `지금 있는 건물(${BUILDING_NAMES[building]})을 ${won(refund)}에 팝니다.`
+  return to === 0 ? sale : `${sale} 새로 지을 ${BUILDING_NAMES[to]} 값은 ${won(buildingCost(tile, to))}입니다.`
+}
+
+/** 경고의 버튼이 대화 상자 밖에 가려지지 않게 한다. */
+const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
+
 /** 내 땅 하나의 건물을 고르거나 땅을 판다. */
 export function LandControls({ game, play, tile }: Props & { tile: number }) {
-  const [asking, setAsking] = useState(false)
+  // 팔기 전에 반값이라는 경고를 보여 주고 한 번 더 묻는다.
+  const [asking, setAsking] = useState<Building | 'land' | null>(null)
   const building = game.lands[tile]!.building
+  const change = (to: Building) => {
+    setAsking(null)
+    play((g) => setBuilding(g, tile, to))
+  }
+  /** 있던 건물을 팔아야 하는 변경. 별장을 한 채 더 짓는 것은 아니다. */
+  const sells = (to: Building) => building !== 0 && !(building === 1 && to === 2)
   return (
     <div className="land-controls">
       {TILES[tile].kind === 'city' && (
@@ -25,7 +51,7 @@ export function LandControls({ game, play, tile }: Props & { tile: number }) {
               type="button"
               aria-pressed={b === building}
               disabled={b !== building && !canSetBuilding(game, tile, b)}
-              onClick={() => play((g) => setBuilding(g, tile, b))}
+              onClick={() => (b === building ? setAsking(null) : sells(b) ? setAsking(b) : change(b))}
             >
               {BUILDING_NAMES[b]}
               <small>{b === building ? '지금' : signed(buildingChange(game, tile, b))}</small>
@@ -33,16 +59,22 @@ export function LandControls({ game, play, tile }: Props & { tile: number }) {
           ))}
         </div>
       )}
-      {asking ? (
+      {asking === null ? (
         <div className="sell">
-          <button type="button" onClick={() => setAsking(false)}>취소</button>
-          <button type="button" className="primary" disabled={!canSell(game)} onClick={() => { setAsking(false); play((g) => sellLand(g, tile)) }}>
-            {won(landRefund(game, tile))}에 팔기
-          </button>
+          <button type="button" disabled={!canSell(game)} onClick={() => setAsking('land')}>땅 팔기</button>
         </div>
       ) : (
-        <div className="sell">
-          <button type="button" disabled={!canSell(game)} onClick={() => setAsking(true)}>땅 팔기</button>
+        <div className="warning" role="alert" ref={reveal}>
+          <p>
+            <strong>산 값의 절반만 돌려받습니다.</strong><br />
+            {asking === 'land' ? landWarning(game, tile) : buildingWarning(game, tile, asking)}
+          </p>
+          <div className="sell">
+            <button type="button" onClick={() => setAsking(null)}>취소</button>
+            {asking === 'land'
+              ? <button type="button" className="primary" disabled={!canSell(game)} onClick={() => { setAsking(null); play((g) => sellLand(g, tile)) }}>반값에 팔기</button>
+              : <button type="button" className="primary" disabled={!canSetBuilding(game, tile, asking)} onClick={() => change(asking)}>{asking === 0 || (building === 2 && asking === 1) ? '반값에 팔기' : '팔고 새로 짓기'}</button>}
+          </div>
         </div>
       )}
     </div>

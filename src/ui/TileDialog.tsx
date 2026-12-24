@@ -1,13 +1,13 @@
 import { BUILDING_NAMES, buildingCost, BUILDINGS, landAt, TILES, tollOf, type Tile } from '../game/board'
 import { CARDS } from '../game/cards'
-import { DONATION, ISLAND_TURNS, SALARY, type GameState } from '../game/engine'
+import { DONATION, ISLAND_TURNS, LOAN_UNIT, SALARY, type GameState } from '../game/engine'
 import { won } from '../game/money'
 import { Coin } from './Coin'
 import { LandControls, type Play } from './LandControls'
 import { Modal } from './Modal'
 
 const about = (game: GameState): Record<Exclude<Tile['kind'], 'city' | 'sight'>, string> => ({
-  start: `닿거나 지날 때마다 월급 ${won(SALARY)}을 받습니다. 빚이 있으면 월급보다 먼저 갚습니다.`,
+  start: `닿거나 지날 때마다 월급 ${won(SALARY)}을 받습니다. 빚이 있으면 월급에서 ${won(LOAN_UNIT)}을 자동으로 갚습니다.`,
   island: `${ISLAND_TURNS}번 쉽니다. 더블이 나오거나 구조 무전기를 쓰면 바로 나옵니다.`,
   fund: `모인 기부금을 모두 받습니다. 지금 ${won(game.fund)}이 모였습니다.`,
   terminal: '다음 차례에 주사위 대신 원하는 칸을 골라 떠납니다.',
