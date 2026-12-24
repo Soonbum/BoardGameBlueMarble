@@ -1,4 +1,4 @@
-import { DONATION, ISLAND_TURNS, LOAN_UNIT, MAX_LOAN, SALARY, startCash } from '../game/engine'
+import { DONATION, FLIGHT_FEE, ISLAND_TURNS, LOAN_UNIT, MAX_LOAN, SALARY, startCash } from '../game/engine'
 import { won } from '../game/money'
 import { Modal } from './Modal'
 
@@ -8,7 +8,7 @@ export function RulesDialog({ onClose }: { onClose: () => void }) {
       <h3>1회전</h3>
       <ul>
         <li>2명이면 {won(startCash(2))}, 3명이나 4명이면 {won(startCash(3))}으로 시작합니다. 빈 땅은 내 말이 그 칸에 섰을 때만 살 수 있습니다.</li>
-        <li>건물은 지을 수 없고, 남의 땅에 서도 이용료가 없습니다.</li>
+        <li>건물은 지을 수 없고, 남의 땅에 서도 이용료가 없습니다. 특수 땅은 시작 화면에서 고르면 1회전에도 이용료를 받습니다.</li>
         <li>&lsquo;1회전 종료 선언&rsquo;을 누르면 각자 출발 공항에 들어와 멈춥니다. 모두 들어오면 1회전이 끝나고, 차례로 땅마다 건물을 하나씩 살 수 있습니다.</li>
       </ul>
       <h3>2회전</h3>
@@ -26,9 +26,9 @@ export function RulesDialog({ onClose }: { onClose: () => void }) {
       <h3>주사위와 특수 칸</h3>
       <ul>
         <li>더블이면 한 번 더 굴리고, 세 번 이어지면 외딴섬으로 갑니다.</li>
-        <li>외딴섬: {ISLAND_TURNS}번 쉽니다. 더블이 나오면 그만큼 움직여 나옵니다.</li>
+        <li>외딴섬: {ISLAND_TURNS}번 쉽니다. 더블이 나오면 한 번 더 굴려 그만큼 움직입니다.</li>
         <li>환경 기부금: {won(DONATION)}을 냅니다. 나눔 기금에 선 사람이 모인 돈을 모두 받습니다.</li>
-        <li>전세기 터미널: 다음 차례에 원하는 칸으로 갑니다.</li>
+        <li>전세기 터미널: 다음 차례에 원하는 칸으로 갑니다. 전세기에 다른 주인이 있으면 {won(FLIGHT_FEE)}을 냅니다.</li>
       </ul>
       <h3>시점</h3>
       <ul>

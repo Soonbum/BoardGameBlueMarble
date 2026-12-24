@@ -58,6 +58,30 @@ function brush(c: Ctx) {
 type Brush = ReturnType<typeof brush>
 
 const ART: Record<string, (b: Brush) => void> = {
+  // 구름 위를 나는 작은 전세기
+  전세기: ({ sky, oval, fill, c, poly, line }) => {
+    sky('#2f6fc4', '#ffd9b8')
+    oval('#fff1c4', 132, 58, 12)
+    for (const [x, y, w] of [[24, 74, 34], [84, 82, 44], [142, 76, 30], [120, 18, 16]]) oval('#ffffff', x, y, w, w * 0.24)
+    c.save()
+    c.translate(76, 42)
+    c.rotate(-0.16)
+    poly('#c9d3da', -8, 0, 14, 0, -16, -26, -24, -26)
+    fill('#fbf6e8', () => {
+      c.moveTo(-50, -4)
+      c.quadraticCurveTo(-20, -11, 32, -10)
+      c.quadraticCurveTo(52, -7, 58, 2)
+      c.quadraticCurveTo(48, 9, 26, 9)
+      c.lineTo(-24, 9)
+      c.quadraticCurveTo(-42, 7, -50, -4)
+    })
+    poly('#e2553d', -50, -3, -58, -26, -46, -26, -30, -7)
+    poly('#e2553d', -8, 4, 16, 4, -18, 32, -28, 32)
+    line('#e2553d', 2.5, -38, 3, 50, 4)
+    for (let x = -20; x < 30; x += 9) oval('#2f5468', x, -3, 2.3, 2.8)
+    poly('#2f5468', 36, -7, 46, -5, 50, -1, 38, -1)
+    c.restore()
+  },
   // 사막의 피라미드와 강가 야자수
   카이로: ({ sky, oval, poly, rect, palm }) => {
     sky('#f4a24e', '#ffe7b0')

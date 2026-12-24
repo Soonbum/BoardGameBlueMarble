@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { TILES } from '../game/board'
 import { PLAYER_COUNTS, startCash, type DeckMode, type PlayerConfig } from '../game/engine'
 import { won } from '../game/money'
 import type { Settings } from '../game/storage'
@@ -11,6 +12,8 @@ interface Props {
   onStart: () => void
   onResume?: () => void
 }
+
+const SPECIALS = TILES.flatMap((t) => (t.kind === 'special' ? [t.name] : [])).join(', ')
 
 const DECK_MODES: { id: DeckMode; name: string; hint: string }[] = [
   { id: 'ordered', name: '번호대로', hint: '1번 열쇠부터 차례로 나옵니다.' },
@@ -66,6 +69,19 @@ export function SetupScreen({ settings, onChange, onStart, onResume }: Props) {
           ))}
         </fieldset>
         <p className="hint">{DECK_MODES.find((m) => m.id === settings.deckMode)!.hint}</p>
+      </section>
+
+      <section>
+        <fieldset className="choice">
+          <legend>특수 땅의 1회전 이용료</legend>
+          {[true, false].map((on) => (
+            <label key={String(on)}>
+              <input type="radio" name="special" checked={settings.earlySpecial === on} onChange={() => set({ earlySpecial: on })} />
+              <span>{on ? '받기' : '안 받기'}</span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="hint">{SPECIALS}에 적용합니다. 2회전에는 항상 받습니다.</p>
       </section>
 
       <section>
