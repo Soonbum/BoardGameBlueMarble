@@ -7,7 +7,7 @@ function state(g: GameState, i: number): string {
   if (p.bankrupt) return '파산'
   if (p.home) return '도착'
   if (p.island > 0) return `섬 ${p.island}`
-  if (p.flying) return '우주여행'
+  if (p.flying) return '우주'
   return p.held.length > 0 ? `열쇠 ${p.held.length}` : ''
 }
 

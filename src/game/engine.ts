@@ -151,14 +151,22 @@ export const canSell = (g: GameState) => canBuild(g) || g.phase === 'pay'
 export const canDeclare = (g: GameState) =>
   g.round === 1 && !g.declared && (g.phase === 'roll' || g.phase === 'end')
 
+/** 대출하고 다 팔아서 마련할 수 있는 돈 */
+const means = (g: GameState) => g.status[g.turn].cash +
+  landsOf(g, g.turn).reduce((sum, t) => sum + landRefund(g, t), 0) + loanRoom(g)
+
 /** 지금 낼 돈을 마련할 방법이 남았는지 */
-export function canCover(g: GameState): boolean {
-  if (!g.due) return true
-  const means = g.status[g.turn].cash +
-    landsOf(g, g.turn).reduce((sum, t) => sum + landRefund(g, t), 0) +
-    loanRoom(g)
-  return means >= g.due.amount
+export const canCover = (g: GameState) => !g.due || means(g) >= g.due.amount
+
+/** 탈것 via를 타려면 값을 내야 하는 주인 */
+function carrier(g: GameState, via: number): number | null {
+  const owner = g.lands[via]?.owner
+  return owner !== undefined && owner !== g.turn && collects(g, via) ? owner : null
 }
+/** 우주여행을 떠날 때 낼 요금 */
+export const flightFee = (g: GameState) => (g.status[g.turn].invited || carrier(g, SHUTTLE) === null ? 0 : FLIGHT_FEE)
+/** 요금을 마련할 수 없으면 떠나지 못하고 주사위를 굴린다. */
+export const canFly = (g: GameState) => g.phase === 'travel' && means(g) >= flightFee(g)
 
 export const heldCard = (g: GameState, item: 'radio' | 'voucher') =>
   g.status[g.turn].held.find((c) => {
@@ -348,16 +356,24 @@ export const rollDice = (g: GameState, dice: Dice) => act(g, g.phase === 'roll',
 })
 
 export const flyTo = (g: GameState, tile: number) =>
-  act(g, g.phase === 'travel' && tile !== me(g).tile && tile >= 0 && tile < TILE_COUNT, (n) => {
+  act(g, canFly(g) && tile !== me(g).tile && tile >= 0 && tile < TILE_COUNT, (n) => {
     n.notice = ''
     if (me(n).invited) depart(n, tile)
     else ride(n, SHUTTLE, FLIGHT_FEE, tile)
   })
 
+/** 우주여행을 떠나지 않고 주사위를 굴린다. */
+export const stayGrounded = (g: GameState) => act(g, g.phase === 'travel', (n) => {
+  me(n).flying = false
+  me(n).invited = false
+  n.phase = 'roll'
+  n.notice = ''
+})
+
 /** 특수 땅 via의 탈것으로 tile까지 간다. 다른 주인이 있으면 값을 먼저 낸다. */
 function ride(g: GameState, via: number, amount: number, tile: number) {
-  const owner = g.lands[via]?.owner
-  if (owner !== undefined && owner !== g.turn && collects(g, via)) charge(g, { kind: 'ride', amount, to: owner, via, fly: tile })
+  const owner = carrier(g, via)
+  if (owner !== null) charge(g, { kind: 'ride', amount, to: owner, via, fly: tile })
   else depart(g, tile)
 }
 

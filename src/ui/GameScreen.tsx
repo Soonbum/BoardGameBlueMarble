@@ -41,7 +41,11 @@ function message(g: GameState): string {
       if (g.bonus) return `${g.notice} 더블! 한 번 더 굴리세요.`.trim()
       if (me.island > 0) return `무인도입니다. 더블이 나오면 나갑니다. (${me.island}번 남음)`
       return g.notice || '주사위를 굴리세요.'
-    case 'travel': return '떠날 칸을 보드에서 누르거나 목록에서 고르세요.'
+    case 'travel': {
+      if (!engine.canFly(g)) return `콜롬비아호 요금 ${won(engine.flightFee(g))}이 모자랍니다. 주사위를 굴리세요.`
+      const fee = engine.flightFee(g)
+      return `떠날 칸을 보드나 목록에서 고르세요.${fee > 0 ? ` 요금은 ${won(fee)}입니다.` : ''}`
+    }
     case 'buy': {
       const land = landAt(me.tile)!
       const short = me.cash < land.price ? ' 현금이 모자랍니다.' : ''
@@ -114,11 +118,12 @@ function Actions({ game, play, roll, target, onTarget, onFly, onLands }: ActionP
     case 'travel':
       return (
         <>
+          <button type="button" onClick={() => play(engine.stayGrounded)}>안 떠나기</button>
           <select aria-label="떠날 칸" value={target ?? ''} onChange={(e) => onTarget(Number(e.target.value))}>
             <option value="" disabled>칸 고르기</option>
             {TILES.map((t, i) => i !== me.tile && <option key={i} value={i}>{i}. {t.name}</option>)}
           </select>
-          <button type="button" className="primary" disabled={target === null} onClick={onFly}>떠나기</button>
+          <button type="button" className="primary" disabled={target === null || !engine.canFly(game)} onClick={onFly}>떠나기</button>
         </>
       )
     case 'buy': {

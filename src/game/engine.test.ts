@@ -250,9 +250,15 @@ describe('특수 칸과 열쇠', () => {
     expect(p(paid)).toMatchObject({ tile: 5, flying: false, cash: 3000 - 200 + 200 })
     expect(p(paid, 1).cash).toBe(3200)
     expect(p(e.flyTo(flying(0), 5)).tile).toBe(5)
-    // 요금을 마련할 수 없으면 가진 돈만 내고 떠난다.
-    const poor = e.flyTo(flying(1, (s) => { Object.assign(p(s), { cash: 30, debt: 1000 }) }), 35)
-    expect(p(e.payPartly(poor))).toMatchObject({ tile: 35, cash: 0, bankrupt: false })
+    // 요금을 마련할 수 없으면 떠나지 못하고 주사위를 굴린다.
+    const poor = flying(1, (s) => { Object.assign(p(s), { cash: 30, debt: 1000 }) })
+    expect(e.flyTo(poor, 35)).toBe(poor)
+    expect(e.stayGrounded(poor)).toMatchObject({ phase: 'roll' })
+  })
+  it('우주여행을 떠나지 않고 주사위를 굴릴 수 있다', () => {
+    const g = e.stayGrounded(setup((s) => { Object.assign(p(s), { tile: TERMINAL, flying: true }); s.phase = 'travel' }))
+    expect(p(g)).toMatchObject({ tile: TERMINAL, flying: false })
+    expect(p(e.rollDice(g, [1, 2])).tile).toBe(TERMINAL + 3)
   })
   it('특수 땅은 고르면 1회전에도 이용료를 받는다', () => {
     const at = (earlySpecial: boolean, tile: number) => e.rollDice(setup((s) => {
@@ -386,7 +392,7 @@ function bot(g: GameState, random: () => number): GameState {
       const radio = e.useRadio(g)
       return radio !== g ? radio : e.rollDice(g, [pick([1, 2, 3, 4, 5, 6]), pick([1, 2, 3, 4, 5, 6])])
     }
-    case 'travel': return e.flyTo(g, Math.floor(random() * TILE_COUNT))
+    case 'travel': return random() < 0.8 && e.canFly(g) ? e.flyTo(g, Math.floor(random() * TILE_COUNT)) : e.stayGrounded(g)
     case 'buy': return random() < 0.9 && s.cash >= landAt(s.tile)!.price ? e.buyLand(g) : e.skipLand(g)
     case 'card': return e.applyCard(g, pick(PRIZES))
     case 'pay': {
