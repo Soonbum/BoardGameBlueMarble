@@ -237,7 +237,7 @@ function payday(g: GameState) {
 function land(g: GameState) {
   const { tile } = me(g)
   const t = TILES[tile]
-  if (t.kind === 'city' || t.kind === 'sight') {
+  if (t.kind === 'city' || t.kind === 'resort') {
     const owned = g.lands[tile]
     if (!owned) g.phase = 'buy'
     else if (owned.owner === g.turn) finish(g)

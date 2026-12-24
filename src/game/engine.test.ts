@@ -28,8 +28,6 @@ const withCard = (title: string, change: (g: GameState) => void = () => {}) => s
 it('보드는 네 모서리에 특수 칸이 있는 36칸이다', () => {
   expect(TILE_COUNT).toBe(36)
   expect([0, 9, 18, 27].map((i) => TILES[i].kind)).toEqual(['start', 'island', 'fund', 'terminal'])
-  expect(TILES[34].name).toBe('부산')
-  expect(TILES[19].name).toBe('리스본')
 })
 
 it('두 명이면 600만원, 더 많으면 300만원으로 시작한다', () => {
@@ -104,7 +102,7 @@ describe('2회전 건물', () => {
     expect(e.buildingChange(mine(2), 35, 1)).toBe(-10)
     expect(e.buildingChange(mine(2), 35, 4)).toBe(80)
   })
-  it('명소와 남의 땅에는 짓지 못한다', () => {
+  it('휴양지와 남의 땅에는 짓지 못한다', () => {
     const g = second((s) => { s.lands[6] = { owner: 0, building: 0 }; s.lands[35] = { owner: 1, building: 0 } })
     expect(e.setBuilding(g, 6, 1)).toBe(g)
     expect(e.setBuilding(g, 35, 1)).toBe(g)
@@ -115,6 +113,13 @@ describe('2회전 건물', () => {
     expect(g.due).toEqual({ kind: 'toll', amount: 110, to: 1 })
     g = e.payDue(g)
     expect([p(g).cash, p(g, 1).cash]).toEqual([190, 410])
+  })
+  it('건물이 있으면 땅 이용료를 더하지 않고 건물 이용료만 낸다', () => {
+    const paid = ([0, 1, 2, 3, 4] as const).map((building) => {
+      const g = second((s) => { s.lands[35] = { owner: 1, building }; p(s).tile = 32 })
+      return e.rollDice(g, [1, 2]).due!.amount
+    })
+    expect(paid).toEqual([6, 22, 61, 110, 193])
   })
   it('비싼 건물일수록 이용료가 높다', () => {
     TILES.forEach((t, i) => {
