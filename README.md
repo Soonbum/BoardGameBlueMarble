@@ -63,6 +63,7 @@ npm run build    # dist/에 정적 파일 생성
 | `src/game/storage.ts` | local storage 저장과 검증 |
 | `src/game/useGame.ts` | 규칙과 화면 연결, 움직이는 시간 |
 | `src/three/` | 3D 화면 |
+| `src/three/art.ts` | 땅마다 있는 그림 (코드로 직접 그림) |
 | `src/three/pieceDesigns.tsx` | 말 디자인 목록 |
 | `src/ui/` | 설정, 돈 표시, 조작 화면 |
 

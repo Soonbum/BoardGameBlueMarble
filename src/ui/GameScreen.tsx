@@ -10,6 +10,7 @@ import { BankDialog } from './BankDialog'
 import { Coin } from './Coin'
 import { LandsDialog, type Play } from './LandControls'
 import { Confirm } from './Modal'
+import { Picture } from './Picture'
 import { RulesDialog } from './RulesDialog'
 import { Scoreboard } from './Scoreboard'
 import { TileDialog } from './TileDialog'
@@ -195,6 +196,12 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
           />
         </SceneBoundary>
         <p className="round">{shown.round}회전{shown.round === 1 && shown.declared && ' · 종료 선언됨'}</p>
+        {shown.phase === 'buy' && !moving && (
+          <figure className="postcard">
+            <Picture name={TILES[shown.status[shown.turn].tile].name} />
+            <figcaption>{TILES[shown.status[shown.turn].tile].name}</figcaption>
+          </figure>
+        )}
         {card !== null && (
           <article className="card" aria-live="polite">
             <span>행운 열쇠 {card + 1}번</span>
