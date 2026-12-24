@@ -184,7 +184,9 @@ button.primary:hover:not(:disabled) { background: #ad3a25; }
   pointer-events: none;
 }
 .postcard figcaption { padding: 3px 0 5px; font: 700 16px var(--title); }
-.stage .picture, .picture { display: block; width: 100%; height: auto; border-radius: 4px; }
+.picture { position: relative; }
+.stage .picture canvas, .picture canvas { display: block; width: 100%; height: auto; border-radius: 4px; }
+.flag { position: absolute; top: 5%; left: 3%; width: 25%; aspect-ratio: 4 / 3; border: 2px solid #fff; border-radius: 2px; }
 .sheet .picture { margin-bottom: 12px; }
 .card {
   position: absolute;

@@ -26,7 +26,7 @@ export function TileDialog({ game, play, tile, onClose }: { game: GameState; pla
   const rows = t.kind === 'city' ? BUILDINGS : BUILDINGS.slice(0, 1)
   return (
     <Modal title={t.name} onClose={onClose}>
-      <Picture name={t.name} />
+      <Picture name={t.name} flag={t.flag} />
       <p className="lead">
         땅값 {won(land!.price)}
         {t.kind === 'sight' && ' · 건물을 지을 수 없는 명소'}
