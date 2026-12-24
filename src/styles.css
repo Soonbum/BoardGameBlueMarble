@@ -169,6 +169,23 @@ button.primary:hover:not(:disabled) { background: #ad3a25; }
   font-weight: 700;
   pointer-events: none;
 }
+/* 살지 말지 고르는 동안 보이는 땅 그림. 보드를 누르고 돌리는 데 방해되지 않는다. */
+.postcard {
+  position: absolute;
+  top: 8px;
+  right: max(12px, env(safe-area-inset-right));
+  width: clamp(120px, 34%, 220px);
+  margin: 0;
+  padding: 5px 5px 0;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--night);
+  text-align: center;
+  pointer-events: none;
+}
+.postcard figcaption { padding: 3px 0 5px; font: 700 16px var(--title); }
+.stage .picture, .picture { display: block; width: 100%; height: auto; border-radius: 4px; }
+.sheet .picture { margin-bottom: 12px; }
 .card {
   position: absolute;
   inset: auto 16px 16px;
@@ -326,4 +343,5 @@ tr[data-now] { background: #f7d774; font-weight: 700; }
   .actions .primary { min-width: 0; font-size: 15px; }
   .tools button { flex: 1 1 auto; min-height: 40px; padding: 0 5px; font-size: 13px; }
   .card { padding: 12px 16px; }
+  .postcard { width: 130px; }
 }

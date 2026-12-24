@@ -1,6 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { TILES, type Tile } from '../game/board'
 import { won } from '../game/money'
+import { ART_HEIGHT, ART_WIDTH, drawArt } from './art'
 import { BAND, BOARD_HALF, bandBox, BOXES, type Side } from './layout'
 
 const FONT = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`
@@ -220,8 +221,14 @@ function drawTile(ctx: Ctx, unit: number, index: number) {
       if (box.side === 'top') ctx.fillRect(x, y + h - strip, w, strip)
       else if (box.side === 'bottom') ctx.fillRect(x, y, w, strip)
       else ctx.fillRect(box.side === 'left' ? x + w - strip : x, y, strip, h)
-      write(tile.name, area.x, area.z - 0.12, 0.25, area.width - 0.1)
-      write(won(tile.price), area.x, area.z + 0.2, 0.2, area.width - 0.1, '#4a6274', 700)
+      const wide = area.width - 0.06
+      const high = (wide * ART_HEIGHT) / ART_WIDTH
+      const y0 = area.z - area.height / 2 + 0.03
+      drawArt(ctx, tile.name, px(area.x - wide / 2), px(y0), wide * unit)
+      // 그림 아래 남은 자리에 이름과 값을 쓴다.
+      const rest = area.z + area.height / 2 - y0 - high
+      write(tile.name, area.x, y0 + high + rest * 0.33, 0.22, wide - 0.04)
+      write(won(tile.price), area.x, y0 + high + rest * 0.76, 0.16, wide, '#3b5365', 700)
     } else {
       icon(ctx, tile.kind, px(box.x), px(box.z - 0.14), 0.62 * unit, INK)
       write(tile.name, box.x, box.z + 0.34, 0.2, box.width - 0.1)
@@ -270,21 +277,31 @@ function drawSea(ctx: Ctx, unit: number) {
   ctx.lineWidth = 0.035
   ctx.setLineDash([0.14, 0.12])
   for (const [x1, y1, cx, cy, x2, y2] of [
-    [-3.7, 3.7, -3, -1.6, 3.7, -3.7], [-3.7, -3.7, 1.6, -3, 3.7, 3.7],
+    [-3.7, 0.7, -1.6, -2.8, 3.7, -3.7], [-3.7, -3.7, 1.6, -3, 3.7, 3.7],
   ]) {
     ctx.beginPath()
     ctx.moveTo(x1, y1)
     ctx.quadraticCurveTo(cx, cy, x2, y2)
     ctx.stroke()
   }
+  // 출발 공항 옆에서 첫 칸 쪽을 가리키는 화살표
+  ctx.setLineDash([])
+  ctx.fillStyle = '#ffd05a'
+  ctx.beginPath()
+  for (const [x, y] of [[-3.68, 3.75], [-3.68, 2.35], [-3.9, 2.35], [-3.45, 1.7], [-3, 2.35], [-3.22, 2.35], [-3.22, 3.75]]) ctx.lineTo(x, y)
+  ctx.fill()
   ctx.restore()
+  ctx.fillStyle = '#ffd05a'
+  ctx.font = `800 ${0.34 * unit}px ${FONT}`
+  ctx.fillText('출발', c - 2.72 * unit, c + 3.5 * unit)
   ctx.fillStyle = '#fff4d8'
   ctx.font = `700 ${0.74 * unit}px 'Gowun Batang', serif`
-  ctx.fillText('지구 한 바퀴', c, c + 2.75 * unit)
+  ctx.fillText('지구 한 바퀴', c, c + 2.6 * unit)
 }
 
 export function boardTexture() {
-  const size = 2048
+  // 확대했을 때 그림과 글자가 흐려지지 않을 만큼 크게 그린다.
+  const size = 3072
   return canvasTexture(size, size, (ctx) => {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
