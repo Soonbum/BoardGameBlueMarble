@@ -1,4 +1,4 @@
-import { FUND } from './board'
+import { FUND, tileNamed } from './board'
 
 export type CardEffect =
   | { type: 'gain'; amount: number }
@@ -32,14 +32,14 @@ export const CARDS: readonly Card[] = [
   { title: '기장의 초대', text: '전세기 터미널로 갑니다. 다음 차례에 원하는 곳으로 떠납니다.', effect: { type: 'terminal' } },
   { title: '거꾸로 든 지도', text: '길을 잘못 들어 뒤로 2칸 갑니다.', effect: { type: 'step', by: -2 } },
   { title: '벼룩시장', text: '기념품을 비싸게 팔았습니다. 4만원을 받습니다.', effect: { type: 'gain', amount: 4 } },
-  { title: '바다가 부른다', text: '부산으로 갑니다.', effect: { type: 'goto', tile: 34 } },
+  { title: '바다가 부른다', text: '부산으로 갑니다.', effect: { type: 'goto', tile: tileNamed('부산') } },
   { title: '통 큰 한턱', text: '다른 플레이어 모두에게 2만원씩 냅니다.', effect: { type: 'treat', each: 2 } },
   { title: '마일리지 정산', text: '모아 둔 마일리지로 15만원을 받습니다.', effect: { type: 'gain', amount: 15 } },
   { title: '기금 감사패', text: '나눔 기금으로 가서 모인 돈을 받습니다.', effect: { type: 'goto', tile: FUND } },
   { title: '숙박업 세금', text: '별장 하나에 1만원, 빌딩 3만원, 호텔 6만원씩 냅니다.', effect: { type: 'upkeep', villa: 1, tower: 3, hotel: 6 } },
   { title: '광장 버스킹', text: '노래 한 곡에 박수가 쏟아집니다. 6만원을 받습니다.', effect: { type: 'gain', amount: 6 } },
   { title: '낯선 음식', text: '배탈이 났습니다. 병원비 10만원을 냅니다.', effect: { type: 'lose', amount: 10 } },
-  { title: '노란 전차', text: '리스본으로 갑니다.', effect: { type: 'goto', tile: 19 } },
+  { title: '노란 전차', text: '리스본으로 갑니다.', effect: { type: 'goto', tile: tileNamed('리스본') } },
   { title: '여행기 출간', text: '책이 많이 팔렸습니다. 20만원을 받습니다.', effect: { type: 'gain', amount: 20 } },
   { title: '야간 버스', text: '자고 일어나니 앞으로 5칸 와 있습니다.', effect: { type: 'step', by: 5 } },
 ]

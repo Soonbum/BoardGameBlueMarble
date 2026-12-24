@@ -7,7 +7,7 @@ import { LandControls, type Play } from './LandControls'
 import { Modal } from './Modal'
 import { Picture } from './Picture'
 
-const about = (game: GameState): Record<Exclude<Tile['kind'], 'city' | 'sight'>, string> => ({
+const about = (game: GameState): Record<Exclude<Tile['kind'], 'city' | 'resort'>, string> => ({
   start: `닿거나 지날 때마다 월급 ${won(SALARY)}을 받습니다. 빚이 있으면 월급에서 ${won(LOAN_UNIT)}을 자동으로 갚습니다.`,
   island: `${ISLAND_TURNS}번 쉽니다. 더블이 나오거나 구조 무전기를 쓰면 바로 나옵니다.`,
   fund: `모인 기부금을 모두 받습니다. 지금 ${won(game.fund)}이 모였습니다.`,
@@ -20,7 +20,7 @@ export function TileDialog({ game, play, tile, onClose }: { game: GameState; pla
   const t = TILES[tile]
   const land = landAt(tile)
   const owned = game.lands[tile]
-  if (t.kind !== 'city' && t.kind !== 'sight') {
+  if (t.kind !== 'city' && t.kind !== 'resort') {
     return <Modal title={t.name} onClose={onClose}><p className="lead">{about(game)[t.kind]}</p></Modal>
   }
   const rows = t.kind === 'city' ? BUILDINGS : BUILDINGS.slice(0, 1)
@@ -29,7 +29,7 @@ export function TileDialog({ game, play, tile, onClose }: { game: GameState; pla
       <Picture name={t.name} flag={t.flag} />
       <p className="lead">
         땅값 {won(land!.price)}
-        {t.kind === 'sight' && ' · 건물을 지을 수 없는 명소'}
+        {t.kind === 'resort' && ' · 건물을 지을 수 없는 휴양지'}
         <br />
         {owned
           ? <span className="owner"><Coin player={game.players[owned.owner]} index={owned.owner} /> {game.players[owned.owner].name}의 땅</span>
