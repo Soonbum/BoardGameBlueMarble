@@ -60,7 +60,7 @@ export function SetupScreen({ settings, onChange, onStart, onResume }: Props) {
 
       <section>
         <fieldset className="choice">
-          <legend>행운 열쇠 순서</legend>
+          <legend>황금열쇠 순서</legend>
           {DECK_MODES.map((m) => (
             <label key={m.id}>
               <input type="radio" name="deck" checked={settings.deckMode === m.id} onChange={() => set({ deckMode: m.id })} />

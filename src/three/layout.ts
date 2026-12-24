@@ -2,7 +2,7 @@ import { TILE_COUNT } from '../game/board'
 
 /** 보통 칸은 폭 1, 깊이 1.5이고 모서리는 1.5 × 1.5다. 판 한가운데가 원점이다. */
 export const DEPTH = 1.5
-export const BOARD_HALF = 5.5
+export const BOARD_HALF = 6
 /** 안쪽 가장자리의 집터. 주인 표시와 건물이 이 위에 놓인다. */
 export const BAND = 0.44
 const EDGE = BOARD_HALF - DEPTH / 2
@@ -14,12 +14,12 @@ const SIDES: readonly Side[] = ['left', 'top', 'right', 'bottom']
 export interface Spot { x: number; z: number }
 export interface TileBox extends Spot { width: number; depth: number; corner: boolean; side: Side }
 
-/** 출발 공항은 왼쪽 아래이고, 시계 방향으로 돈다. */
+/** 출발지는 왼쪽 아래이고, 시계 방향으로 돈다. */
 export function tileBox(tile: number): TileBox {
   const side = SIDES[Math.floor(tile / PER_SIDE)]
   const k = tile % PER_SIDE
   const corner = k === 0
-  const along = corner ? -EDGE : k - 4.5
+  const along = corner ? -EDGE : k - PER_SIDE / 2
   const at: Record<Side, Spot> = {
     left: { x: -EDGE, z: -along },
     top: { x: along, z: -EDGE },

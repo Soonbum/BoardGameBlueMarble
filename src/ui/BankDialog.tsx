@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { borrow, canBorrow, canRepay, LOAN_UNIT, loanRoom, MAX_LOAN, repay, type GameState } from '../game/engine'
+import { borrow, canBorrow, canRepay, canSellRadio, LOAN_UNIT, loanRoom, MAX_LOAN, RADIO_PRICE, repay, sellRadio, type GameState } from '../game/engine'
 import { won } from '../game/money'
 import type { Play } from './LandControls'
 import { Modal } from './Modal'
@@ -27,7 +27,10 @@ export function BankDialog({ game, play, onClose }: { game: GameState; play: Pla
       <p className="lead">현금 <b>{won(cash)}</b> · 빚 <b>{won(debt)}</b> (한도 {won(MAX_LOAN)})</p>
       <Amount label="빌리기" max={loanRoom(game)} enabled={canBorrow(game)} onSubmit={(n) => play((g) => borrow(g, n))} />
       <Amount label="갚기" max={payable} enabled={canRepay(game)} onSubmit={(n) => play((g) => repay(g, n))} />
-      <p>이자는 없습니다. 빚이 있으면 출발 공항을 지날 때마다 월급에서 {won(LOAN_UNIT)}을 자동으로 갚습니다.</p>
+      {canSellRadio(game) && (
+        <p><button type="button" onClick={() => play(sellRadio)}>특수 무전기를 {won(RADIO_PRICE)}에 팔기</button></p>
+      )}
+      <p>이자는 없습니다. 빚이 있으면 출발지를 지날 때마다 월급에서 {won(LOAN_UNIT)}을 자동으로 갚습니다.</p>
     </Modal>
   )
 }

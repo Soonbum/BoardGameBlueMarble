@@ -6,8 +6,8 @@ import {
 
 // 같은 주소(github.io)를 쓰는 다른 게임과 섞이지 않게 이름을 붙인다.
 const SETTINGS_KEY = 'worldlap:settings:v1'
-// v2: 돈을 천원 단위로 센다. 만원 단위였던 v1과는 섞이면 안 된다.
-const GAME_KEY = 'worldlap:game:v2'
+// v3: 40칸 보드. 돈은 천원 단위다. 칸과 돈의 단위가 다른 이전 저장본과는 섞이면 안 된다.
+const GAME_KEY = 'worldlap:game:v3'
 
 export interface Settings {
   playerCount: number
@@ -54,12 +54,12 @@ export function parseSettings(raw: unknown): Settings {
 const isPlayer = (v: unknown): v is Player =>
   isObject(v) && isInt(v.cash, 0) && isInt(v.debt, 0, MAX_LOAN) && isTile(v.tile) && isInt(v.laps, 0) &&
   isInt(v.island, 0, ISLAND_TURNS) && (v.island === 0 || v.tile === ISLAND) &&
-  isBool(v.flying) && isBool(v.home) && isBool(v.bankrupt) && isCards(v.held)
+  isBool(v.flying) && isBool(v.invited) && isBool(v.home) && isBool(v.bankrupt) && isCards(v.held)
 
 const isDue = (v: unknown, last: number): v is Due =>
-  isObject(v) && ['toll', 'fee', 'flight'].includes(v.kind as string) && isInt(v.amount, 1) &&
-  (v.kind === 'flight' ? isTile(v.fly) : v.fly === undefined) &&
-  (isInt(v.to, 0, last) || ['bank', 'fund', 'others'].includes(v.to as string))
+  isObject(v) && ['toll', 'fee', 'ride'].includes(v.kind as string) && isInt(v.amount, 1) &&
+  (v.kind === 'ride' ? isTile(v.fly) && isTile(v.via) : v.fly === undefined && v.via === undefined) &&
+  (isInt(v.to, 0, last) || ['bank', 'fund'].includes(v.to as string))
 
 /** 저장본이 망가졌거나 형식이 다르면 null */
 export function parseGame(raw: unknown): GameState | null {

@@ -7,9 +7,17 @@ export type CardEffect =
   | { type: 'goto'; tile: number }
   | { type: 'step'; by: number }
   | { type: 'island' }
-  | { type: 'terminal' }
+  /** 요금 없이 우주여행을 떠난다. */
+  | { type: 'invite' }
+  /** 특수 땅 via의 탈것으로 tile까지 간다. */
+  | { type: 'ride'; via: number; tile: number }
+  /** 한 바퀴를 돌아 제자리로 온다. */
+  | { type: 'tour' }
+  /** 가장 비싼 땅을 반값에 판다. */
+  | { type: 'halfSale' }
+  /** 다른 사람들이 상금을 정한다. */
+  | { type: 'talent' }
   | { type: 'collect'; each: number }
-  | { type: 'treat'; each: number }
   /** 별장 하나, 빌딩, 호텔마다 내는 돈 */
   | { type: 'upkeep'; villa: number; tower: number; hotel: number }
   /** 가지고 있다가 쓰는 열쇠 */
@@ -17,30 +25,44 @@ export type CardEffect =
 
 export interface Card { title: string; text: string; effect: CardEffect }
 
+const go = (name: string): CardEffect => ({ type: 'goto', tile: tileNamed(name) })
+const gain = (man: number): CardEffect => ({ type: 'gain', amount: man * MAN })
+const lose = (man: number): CardEffect => ({ type: 'lose', amount: man * MAN })
+const upkeep = (villa: number, tower: number, hotel: number): CardEffect =>
+  ({ type: 'upkeep', villa: villa * MAN, tower: tower * MAN, hotel: hotel * MAN })
+const voucher: Card = { title: '우대권', text: '가지고 있다가 남의 땅 이용료를 한 번 내지 않습니다.', effect: { type: 'keep', item: 'voucher' } }
+
 /** 번호는 순서대로 1번부터다. */
 export const CARDS: readonly Card[] = [
-  { title: '사진 공모전 당선', text: '여행 사진이 표지에 실렸습니다. 10만원을 받습니다.', effect: { type: 'gain', amount: 10 * MAN } },
-  { title: '사라진 캐리어', text: '짐이 다른 비행기에 실렸습니다. 새 옷값 5만원을 냅니다.', effect: { type: 'lose', amount: 5 * MAN } },
-  { title: '순풍', text: '바람을 타고 앞으로 3칸 갑니다.', effect: { type: 'step', by: 3 } },
-  { title: '구조 무전기', text: '가지고 있다가 외딴섬에서 쓰면 바로 나올 수 있습니다.', effect: { type: 'keep', item: 'radio' } },
-  { title: '환전 타이밍', text: '환율이 좋을 때 바꿨습니다. 8만원을 받습니다.', effect: { type: 'gain', amount: 8 * MAN } },
-  { title: '장마 대비 공사', text: '별장 하나에 2만원, 빌딩 5만원, 호텔 8만원씩 냅니다.', effect: { type: 'upkeep', villa: 2 * MAN, tower: 5 * MAN, hotel: 8 * MAN } },
-  { title: '집이 그리워', text: '출발 공항으로 곧장 갑니다.', effect: { type: 'goto', tile: 0 } },
-  { title: '여행지에서 맞은 생일', text: '다른 플레이어 모두에게 3만원씩 받습니다.', effect: { type: 'collect', each: 3 * MAN } },
-  { title: '무료 숙박권', text: '가지고 있다가 이용료를 한 번 내지 않을 수 있습니다.', effect: { type: 'keep', item: 'voucher' } },
-  { title: '짙은 안개', text: '배가 길을 잃고 외딴섬에 닿습니다. 월급은 없습니다.', effect: { type: 'island' } },
-  { title: '젖은 여권', text: '여권을 다시 만듭니다. 6만원을 냅니다.', effect: { type: 'lose', amount: 6 * MAN } },
-  { title: '기장의 초대', text: '전세기 터미널로 갑니다. 다음 차례에 원하는 곳으로 떠납니다.', effect: { type: 'terminal' } },
-  { title: '거꾸로 든 지도', text: '길을 잘못 들어 뒤로 2칸 갑니다.', effect: { type: 'step', by: -2 } },
-  { title: '벼룩시장', text: '기념품을 비싸게 팔았습니다. 4만원을 받습니다.', effect: { type: 'gain', amount: 4 * MAN } },
-  { title: '바다가 부른다', text: '부산으로 갑니다.', effect: { type: 'goto', tile: tileNamed('부산') } },
-  { title: '통 큰 한턱', text: '다른 플레이어 모두에게 2만원씩 냅니다.', effect: { type: 'treat', each: 2 * MAN } },
-  { title: '마일리지 정산', text: '모아 둔 마일리지로 15만원을 받습니다.', effect: { type: 'gain', amount: 15 * MAN } },
-  { title: '기금 감사패', text: '나눔 기금으로 가서 모인 돈을 받습니다.', effect: { type: 'goto', tile: FUND } },
-  { title: '숙박업 세금', text: '별장 하나에 1만원, 빌딩 3만원, 호텔 6만원씩 냅니다.', effect: { type: 'upkeep', villa: 1 * MAN, tower: 3 * MAN, hotel: 6 * MAN } },
-  { title: '광장 버스킹', text: '노래 한 곡에 박수가 쏟아집니다. 6만원을 받습니다.', effect: { type: 'gain', amount: 6 * MAN } },
-  { title: '낯선 음식', text: '배탈이 났습니다. 병원비 10만원을 냅니다.', effect: { type: 'lose', amount: 10 * MAN } },
-  { title: '노란 전차', text: '리스본으로 갑니다.', effect: { type: 'goto', tile: tileNamed('리스본') } },
-  { title: '여행기 출간', text: '책이 많이 팔렸습니다. 20만원을 받습니다.', effect: { type: 'gain', amount: 20 * MAN } },
-  { title: '야간 버스', text: '자고 일어나니 앞으로 5칸 와 있습니다.', effect: { type: 'step', by: 5 } },
+  { title: '장학금', text: '열심히 공부한 보람이 있습니다. 10만원을 받습니다.', effect: gain(10) },
+  { title: '관광여행: 제주도', text: '제주도로 갑니다. 주인이 있으면 이용료를 냅니다.', effect: go('제주도') },
+  { title: '병원비', text: '치료를 받았습니다. 5만원을 냅니다.', effect: lose(5) },
+  { title: '특수 무전기', text: '가지고 있다가 무인도에서 쓰면 바로 나옵니다. 은행에 20만원에 팔 수도 있습니다.', effect: { type: 'keep', item: 'radio' } },
+  { title: '이사', text: '뒤로 2칸 갑니다.', effect: { type: 'step', by: -2 } },
+  { title: '생일 축하', text: '다른 플레이어 모두에게 축하금을 1천원씩 받습니다.', effect: { type: 'collect', each: 0.1 * MAN } },
+  { title: '건물 수리비', text: '별장 하나에 3만원, 빌딩 6만원, 호텔 10만원씩 냅니다.', effect: upkeep(3, 6, 10) },
+  { title: '항공여행', text: '콩코드여객기를 타고 타이베이로 갑니다. 여객기 주인이 있으면 이용료를 냅니다.', effect: { type: 'ride', via: tileNamed('콩코드여객기'), tile: tileNamed('타이베이') } },
+  { title: '복권 당첨', text: '당첨금 20만원을 받습니다.', effect: gain(20) },
+  voucher,
+  { title: '무인도', text: '무인도로 곧장 갑니다. 출발지를 지나도 월급은 없습니다.', effect: { type: 'island' } },
+  { title: '연금 혜택', text: '이번 달 연금 5만원을 받습니다.', effect: gain(5) },
+  { title: '방범비', text: '별장 하나에 1만원, 빌딩 3만원, 호텔 5만원씩 냅니다.', effect: upkeep(1, 3, 5) },
+  { title: '우주여행 초대권', text: '우주여행 칸으로 갑니다. 이번에는 콜롬비아호 요금을 내지 않습니다.', effect: { type: 'invite' } },
+  { title: '해외 유학', text: '학비 10만원을 냅니다.', effect: lose(10) },
+  { title: '관광여행: 부산', text: '부산으로 갑니다. 주인이 있으면 이용료를 냅니다.', effect: go('부산') },
+  { title: '사회복지기금 배당', text: '사회복지기금접수처로 가서 모인 돈을 받습니다.', effect: { type: 'goto', tile: FUND } },
+  { title: '자동차 경주 우승', text: '가장 먼저 들어왔습니다. 상금 10만원을 받습니다.', effect: gain(10) },
+  { title: '반액 대매출', text: '가진 땅 가운데 가장 비싼 곳을 건물과 함께 은행에 반값으로 팝니다.', effect: { type: 'halfSale' } },
+  { title: '고속도로', text: '출발지로 곧장 갑니다.', effect: { type: 'goto', tile: 0 } },
+  { title: '과속 벌금', text: '너무 빨리 달렸습니다. 5만원을 냅니다.', effect: lose(5) },
+  { title: '유람선 여행', text: '퀸 엘리자베스호를 타고 베이징으로 갑니다. 배 주인이 있으면 이용료를 냅니다.', effect: { type: 'ride', via: tileNamed('퀸 엘리자베스호'), tile: tileNamed('베이징') } },
+  { title: '장기자랑', text: '솜씨를 뽐내세요. 다른 플레이어들이 보고 상금을 정합니다.', effect: { type: 'talent' } },
+  { title: '이사', text: '뒤로 3칸 갑니다.', effect: { type: 'step', by: -3 } },
+  { title: '노벨 평화상', text: '세계 평화에 힘쓴 상금으로 30만원을 받습니다.', effect: gain(30) },
+  { title: '정기 종합소득세', text: '별장 하나에 3만원, 빌딩 10만원, 호텔 15만원씩 냅니다.', effect: upkeep(3, 10, 15) },
+  { title: '세계일주 초대권', text: '한 바퀴를 돌아 제자리로 옵니다. 월급과 모인 사회복지기금을 받습니다.', effect: { type: 'tour' } },
+  voucher,
+  { title: '관광여행: 서울', text: '서울로 갑니다. 주인이 있으면 이용료를 냅니다.', effect: go('서울') },
 ]
+/** 장기자랑에서 다른 플레이어가 한 사람당 줄 수 있는 상금 */
+export const PRIZES = [0, 0.1 * MAN, 1 * MAN] as const

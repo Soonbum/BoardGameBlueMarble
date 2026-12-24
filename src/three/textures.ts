@@ -3,7 +3,7 @@ import { FLAGS, TILES, type Flag, type Tile } from '../game/board'
 import { won } from '../game/money'
 import flagsUrl from '../assets/flags.png'
 import { ART_HEIGHT, ART_WIDTH, drawArt } from './art'
-import { BAND, BOARD_HALF, bandBox, BOXES, type Side } from './layout'
+import { BAND, BOARD_HALF, bandBox, BOXES, DEPTH, type Side } from './layout'
 
 const FONT = `"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`
 type Ctx = CanvasRenderingContext2D
@@ -232,7 +232,10 @@ function drawTile(ctx: Ctx, unit: number, index: number) {
 
   if (box.corner) {
     icon(ctx, tile.kind, px(box.x), px(box.z - 0.16), 0.95 * unit, '#fffaf0')
-    write(tile.name, box.x, box.z + 0.54, 0.24, 1.36, '#fffaf0')
+    if (tile.name.length > 6) {
+      write(tile.name.slice(0, -3), box.x, box.z + 0.4, 0.21, 1.36, '#fffaf0')
+      write(tile.name.slice(-3), box.x, box.z + 0.61, 0.21, 1.36, '#fffaf0')
+    } else write(tile.name, box.x, box.z + 0.54, 0.24, 1.36, '#fffaf0')
   } else {
     const area = textArea(index)
     if (tile.kind === 'city' || tile.kind === 'special') {
@@ -252,9 +255,9 @@ function drawTile(ctx: Ctx, unit: number, index: number) {
       // 그림 아래 남은 자리에 이름과 값을 쓴다.
       const rest = area.z + area.height / 2 - y0 - high
       const { name } = tile
-      if (name.length > 6) {
-        // 한 줄에 넣으면 읽을 수 없을 만큼 작아지는 이름은 두 줄로 나눈다.
-        const cut = Math.ceil(name.length / 2)
+      if (name.length > 6 && wide < 0.98) {
+        // 한 줄에 넣으면 읽을 수 없을 만큼 작아지는 이름은 두 줄로 나눈다. 옆 변의 칸은 넓고 낮아서 한 줄에 쓴다.
+        const cut = name.includes(' ') ? name.indexOf(' ') + 1 : Math.ceil(name.length / 2)
         write(name.slice(0, cut), area.x, y0 + high + rest * 0.19, 0.16, wide)
         write(name.slice(cut), area.x, y0 + high + rest * 0.5, 0.16, wide)
       } else write(name, area.x, y0 + high + rest * 0.33, 0.22, wide - 0.04)
@@ -276,7 +279,9 @@ function drawSea(ctx: Ctx, unit: number) {
   ctx.fillRect(0, 0, c * 2, c * 2)
   ctx.save()
   ctx.translate(c, c)
-  ctx.scale(unit, unit)
+  // 아래 좌표는 안쪽 절반을 4로 보고 적었다.
+  const s = (unit * (BOARD_HALF - DEPTH)) / 4
+  ctx.scale(s, s)
   // 해도처럼 중심에서 퍼지는 방위선과 등심선
   ctx.strokeStyle = 'rgb(255 255 255 / 0.13)'
   ctx.lineWidth = 0.018
@@ -314,7 +319,7 @@ function drawSea(ctx: Ctx, unit: number) {
     ctx.quadraticCurveTo(cx, cy, x2, y2)
     ctx.stroke()
   }
-  // 출발 공항 옆에서 첫 칸 쪽을 가리키는 화살표
+  // 출발지 옆에서 첫 칸 쪽을 가리키는 화살표
   ctx.setLineDash([])
   ctx.fillStyle = '#ffd05a'
   ctx.beginPath()
@@ -322,11 +327,11 @@ function drawSea(ctx: Ctx, unit: number) {
   ctx.fill()
   ctx.restore()
   ctx.fillStyle = '#ffd05a'
-  ctx.font = `800 ${0.34 * unit}px ${FONT}`
-  ctx.fillText('출발', c - 2.72 * unit, c + 3.5 * unit)
+  ctx.font = `800 ${0.34 * s}px ${FONT}`
+  ctx.fillText('출발', c - 2.72 * s, c + 3.5 * s)
   ctx.fillStyle = '#fff4d8'
-  ctx.font = `700 ${0.74 * unit}px 'Gowun Batang', serif`
-  ctx.fillText('지구 한 바퀴', c, c + 2.6 * unit)
+  ctx.font = `700 ${0.74 * s}px 'Gowun Batang', serif`
+  ctx.fillText('지구 한 바퀴', c, c + 2.6 * s)
 }
 
 export function boardTexture() {
