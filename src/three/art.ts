@@ -339,27 +339,27 @@ const ART: Record<string, (b: Brush) => void> = {
     rect('#4a4338', 62, 1, 1.4, 12)
     rect('#5f8a4d', 0, 78, 160, 12)
   },
-  // 둥근 지붕의 쌍둥이 탑과 알프스
-  뮌헨: ({ sky, poly, rect, dome, arch, oval, windows }) => {
-    sky('#5aa5d8', '#e6f3f7')
-    poly('#9db4c6', 0, 58, 26, 34, 48, 50, 72, 30, 104, 52, 134, 28, 160, 48, 160, 72, 0, 72)
-    for (const [x, y] of [[26, 34], [72, 30], [134, 28]]) poly('#ffffff', x, y, x - 9, y + 9, x, y + 7, x + 9, y + 9)
-    for (const x of [6, 28, 112, 134]) {
-      rect('#f3e2bd', x, 58, 20, 22)
-      poly('#b5523a', x - 2, 58, x + 22, 58, x + 10, 47)
-      windows('#6b5a48', x + 4, 63, 2, 1, 8, 0, 4, 6)
+  // 시계탑과 빨간 이층 버스
+  런던: ({ sky, rect, poly, windows, oval, line, arch }) => {
+    sky('#7f9fb8', '#f3dcc0')
+    rect('#c9a870', 0, 44, 106, 34)
+    for (let x = 2; x < 104; x += 13) {
+      poly('#a98a56', x, 44, x + 8, 44, x + 4, 34)
+      arch('#7a6240', x + 1, 52, 6, 18)
     }
-    rect('#c4694a', 64, 46, 34, 34)
-    poly('#a34f36', 62, 46, 100, 46, 81, 30)
-    for (const x of [54, 92]) {
-      rect('#cf7755', x, 24, 16, 56)
-      dome('#3f8f7f', x + 8, 24, 10, 12)
-      rect('#3f8f7f', x + 6, 9, 4, 6)
-      oval('#fbf3e0', x + 8, 33, 4.5)
-      arch('#7a3824', x + 5, 44, 6, 13)
-    }
-    arch('#6b3220', 74, 60, 14, 20)
-    rect('#8aa866', 0, 79, 160, 11)
+    rect('#d6b67c', 106, 24, 20, 54)
+    rect('#c9a870', 104, 14, 24, 21)
+    oval('#fffaf0', 116, 25, 8)
+    line('#2c3440', 1.5, 116, 25, 116, 19)
+    line('#2c3440', 1.5, 116, 25, 120, 27)
+    poly('#46586a', 103, 14, 129, 14, 116, -4)
+    windows('#7a6240', 110, 42, 3, 3, 5, 11, 2.5, 7)
+    rect('#6d7478', 0, 77, 160, 13)
+    rect('#cf2f2b', 26, 46, 52, 34)
+    rect('#a82320', 26, 62, 52, 3)
+    windows('#d8ecf2', 30, 50, 5, 1, 9.4, 0, 7.5, 9)
+    windows('#d8ecf2', 30, 66, 4, 1, 9.4, 0, 7.5, 7)
+    for (const x of [37, 67]) oval('#2a2d33', x, 81, 5)
   },
   // 눈밭의 관측 돔과 오로라
   '오로라 관측소': ({ sky, c, poly, rect, dome, oval }) => {
@@ -412,43 +412,47 @@ const ART: Record<string, (b: Brush) => void> = {
       line('#6b4a34', 1, 137, 36, 137 + Math.cos(a) * 25, 36 + Math.sin(a) * 25)
     }
   },
-  // 눈 덮인 계단 위 흰 성당
-  헬싱키: ({ sky, rect, poly, dome, line, oval }) => {
-    sky('#6f9cc4', '#dbe9f1')
-    for (const [x, w] of [[44, 14], [98, 14]]) {
-      rect('#f4f4ee', x, 36, w, 28)
-      dome('#4f9a80', x + w / 2, 36, 7, 9)
+  // 반쯤 무너진 원형 경기장과 우산소나무
+  로마: ({ sky, rect, arch, line, oval, fill, c }) => {
+    sky('#f0a56b', '#ffe9c4')
+    rect('#a9a05e', 0, 74, 160, 16)
+    fill('#d9b080', () => {
+      c.moveTo(24, 78)
+      c.lineTo(24, 26)
+      c.quadraticCurveTo(66, 14, 94, 24)
+      c.lineTo(98, 36)
+      c.lineTo(112, 40)
+      c.lineTo(116, 54)
+      c.lineTo(134, 58)
+      c.lineTo(134, 78)
+    })
+    for (const [y, end] of [[30, 90], [46, 106], [62, 126]]) for (let x = 29; x < end; x += 12) arch('#84583a', x, y, 7, 11)
+    for (const [y, end] of [[43, 111], [59, 133]]) line('#b98a5c', 2, 25, y, end, y)
+    for (const [x, h] of [[12, 34], [148, 42]]) {
+      line('#6b4a2e', 3, x, 82, x, 82 - h)
+      oval('#4d7a3f', x, 80 - h, 15, 6)
+      oval('#5c8c4a', x + 2, 76 - h, 10, 5)
     }
-    rect('#ffffff', 66, 26, 24, 20)
-    dome('#4f9a80', 78, 27, 15, 17)
-    line('#e8b93c', 2, 78, 10, 78, 3)
-    rect('#ffffff', 48, 46, 60, 20)
-    poly('#e3e6e1', 56, 46, 100, 46, 78, 34)
-    for (let x = 58; x < 100; x += 8) rect('#b9c4c8', x, 48, 3, 18)
-    for (let i = 0; i < 5; i++) rect(i % 2 ? '#cfd8dc' : '#e9eef0', 38 - i * 7, 66 + i * 3, 80 + i * 14, 3)
-    rect('#f5f9fb', 0, 81, 160, 9)
-    for (const [x, y] of [[14, 14], [30, 36], [22, 58], [128, 20], [146, 44], [134, 60], [110, 12], [8, 40]]) oval('#ffffff', x, y, 1.6)
   },
-  // 노란 쌍탑 성당과 나무 발코니
-  리마: ({ sky, rect, poly, arch, dome, windows }) => {
-    sky('#9cc6d4', '#fdf0cf')
-    rect('#c9b48f', 0, 78, 160, 12)
-    rect('#e5a93c', 44, 40, 72, 38)
-    poly('#fbf3e0', 62, 40, 98, 40, 80, 27)
-    for (const x of [36, 104]) {
-      rect('#edb84d', x, 24, 20, 54)
-      rect('#fbf3e0', x - 1, 38, 22, 3)
-      arch('#7d5320', x + 6, 27, 8, 10)
-      dome('#fbf3e0', x + 10, 24, 9, 9)
-      rect('#fbf3e0', x + 9, 10, 2, 6)
-      arch('#7d5320', x + 6, 48, 8, 12)
+  // 항구의 흰 조개 지붕 공연장과 아치 다리
+  시드니: ({ sky, rect, fill, c, line, poly }) => {
+    sky('#3f9ddb', '#d9f0f7')
+    line('#54636e', 4, 0, 58, 38, 8, 82, 58)
+    line('#54636e', 2, 0, 50, 160, 50)
+    for (let x = 12; x < 74; x += 10) line('#54636e', 1, x, 58 - 50 * (1 - ((x - 41) / 41) ** 2) * 0.5, x, 50)
+    rect('#1f7fa8', 0, 62, 160, 28)
+    rect('#c9a583', 62, 60, 90, 9)
+    for (const [x, w, h] of [[70, 26, 30], [88, 30, 42], [110, 24, 30], [128, 18, 20]]) {
+      fill('#ffffff', () => {
+        c.moveTo(x, 60)
+        c.quadraticCurveTo(x + 2, 60 - h * 0.8, x + w, 60 - h)
+        c.quadraticCurveTo(x + w * 0.8, 60 - h * 0.35, x + w * 0.9, 60)
+      })
+      line('#c5d3da', 1, x + 3, 59, x + w * 0.4, 60 - h * 0.62, x + w - 1, 61 - h)
     }
-    arch('#7d3f22', 71, 54, 18, 24)
-    for (const x of [2, 134]) {
-      rect(x < 50 ? '#c65f4a' : '#5f9fb3', x, 38, 26, 40)
-      rect('#6b3f22', x + 3, 46, 20, 14)
-      windows('#d9b07a', x + 5, 48, 4, 1, 4.6, 0, 3, 9)
-    }
+    poly('#ffffff', 26, 78, 26, 66, 38, 78)
+    poly('#d9483b', 18, 79, 42, 79, 38, 84, 22, 84)
+    line('#9fd6e6', 1.5, 76, 78, 118, 78)
   },
   // 계단 피라미드와 선인장
   멕시코시티: ({ sky, oval, rect, poly, line }) => {
@@ -489,18 +493,27 @@ const ART: Record<string, (b: Brush) => void> = {
       poly('#7a3a2a', x - 12, y - 1, x + 14, y - 1, x + 9, y + 4, x - 8, y + 4)
     }
   },
-  // 호숫가 고층 건물 숲
-  시카고: ({ sky, rect, windows, line }) => {
-    sky('#27406f', '#f49a6c')
-    const towers = [[4, 30, 16, '#51658c'], [22, 42, 14, '#3d5078'], [38, 34, 18, '#5d739b'], [58, 62, 18, '#1f2d4c'], [78, 40, 16, '#51658c'], [96, 54, 16, '#33456b'], [114, 36, 18, '#5d739b'], [134, 46, 13, '#3d5078'], [148, 28, 12, '#51658c']] as const
+  // 횃불을 든 여신상과 고층 건물
+  뉴욕: ({ sky, rect, windows, poly, oval, line }) => {
+    sky('#2f4f86', '#ffb58a')
+    const towers = [[52, 30, 16, '#51658c'], [66, 44, 14, '#3d5078'], [98, 38, 16, '#5d739b'], [112, 50, 15, '#33456b'], [128, 34, 16, '#51658c'], [144, 42, 16, '#3d5078']] as const
     for (const [x, h, w, color] of towers) {
       rect(color, x, 74 - h, w, h)
       windows('#ffdf8c', x + 3, 78 - h, Math.floor((w - 3) / 5), Math.floor((h - 4) / 7), 5, 7, 2, 3)
     }
-    line('#e6ecf4', 1.6, 63, 12, 63, 1)
-    line('#e6ecf4', 1.6, 71, 12, 71, 1)
-    rect('#2a4d78', 0, 74, 160, 16)
-    for (const [x, y, w] of [[10, 80, 26], [58, 79, 18], [92, 84, 30], [130, 79, 20]]) line('#f7b98a', 1.5, x, y, x + w, y)
+    rect('#1f2d4c', 80, 24, 18, 50)
+    rect('#1f2d4c', 84, 14, 10, 11)
+    line('#e6ecf4', 1.6, 89, 14, 89, 2)
+    windows('#ffdf8c', 83, 28, 3, 6, 5, 7, 2, 3)
+    rect('#2a5d80', 0, 74, 160, 16)
+    rect('#b9a98a', 17, 62, 22, 16)
+    poly('#6fb3a0', 21, 62, 35, 62, 32, 32, 24, 32)
+    line('#6fb3a0', 4, 32, 36, 40, 26, 41, 16)
+    oval('#ffd05a', 41, 12, 3, 4)
+    oval('#6fb3a0', 28, 27, 4.5)
+    for (const x of [21, 25, 28, 31, 35]) line('#6fb3a0', 1.3, 28, 24, x, 17)
+    line('#f7b98a', 1.5, 58, 80, 92, 80)
+    line('#f7b98a', 1.5, 104, 85, 140, 85)
   },
   // 바다 위 현수교와 갈매기
   부산: ({ sky, rect, line, poly, windows, oval }) => {

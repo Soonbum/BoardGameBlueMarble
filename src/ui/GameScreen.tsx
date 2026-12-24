@@ -170,6 +170,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
       if (tile !== shown.status[shown.turn].tile) setTarget(tile)
     } else setDialog({ tile })
   }
+  const here = landAt(shown.status[shown.turn].tile)
   const card = shown.phase === 'card' && !moving ? shown.card : null
   const ranks = over ? engine.ranking(shown) : []
 
@@ -196,10 +197,10 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
           />
         </SceneBoundary>
         <p className="round">{shown.round}회전{shown.round === 1 && shown.declared && ' · 종료 선언됨'}</p>
-        {shown.phase === 'buy' && !moving && (
+        {here && shown.phase === 'buy' && !moving && (
           <figure className="postcard">
-            <Picture name={TILES[shown.status[shown.turn].tile].name} />
-            <figcaption>{TILES[shown.status[shown.turn].tile].name}</figcaption>
+            <Picture name={here.name} flag={here.flag} />
+            <figcaption>{here.name}</figcaption>
           </figure>
         )}
         {card !== null && (

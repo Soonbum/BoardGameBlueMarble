@@ -82,3 +82,5 @@ npm run build    # dist/에 정적 파일 생성
 
 `src/three/pieceDesigns.tsx`의 `PIECE_DESIGNS`에 항목을 추가하면 설정 화면에 바로 나타납니다.
 미니캐릭터와 큐브펫은 [Kenney](https://www.kenney.nl)의 Mini Characters 2.0과 Cube Pets 3.0(모두 CC0)이며, `src/assets/`의 GLB는 [BoardGameYut](https://github.com/Soonbum/BoardGameYut)의 `scripts/bake-figures.mjs`로 만든 것입니다.
+
+국기 그림 `src/assets/flags.png`는 [flag-icons](https://github.com/lipis/flag-icons)(MIT)의 SVG를 모아 만든 것입니다. 순서는 `src/game/board.ts`의 `FLAGS`와 같습니다.

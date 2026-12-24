@@ -1,6 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { TILES, type Tile } from '../game/board'
+import { FLAGS, TILES, type Flag, type Tile } from '../game/board'
 import { won } from '../game/money'
+import flagsUrl from '../assets/flags.png'
 import { ART_HEIGHT, ART_WIDTH, drawArt } from './art'
 import { BAND, BOARD_HALF, bandBox, BOXES, type Side } from './layout'
 
@@ -190,6 +191,28 @@ function textArea(tile: number) {
   return { x: x + dx, z: z + dz, width: width - Math.abs(dx) * 2, height: depth - Math.abs(dz) * 2 }
 }
 
+let flagSheet: HTMLImageElement | null = null
+/** 국기 그림을 한 번만 받는다. 받지 못하면 국기 없이 그린다. */
+export const flagsReady = (() => {
+  let loading: Promise<void> | undefined
+  return () => loading ??= new Promise((done) => {
+    const image = new Image()
+    image.onload = () => { flagSheet = image; done() }
+    image.onerror = () => done()
+    image.src = flagsUrl
+  })
+})()
+
+function drawFlag(ctx: Ctx, flag: Flag, x: number, y: number, width: number) {
+  if (!flagSheet) return
+  const w = flagSheet.width / FLAGS.length
+  const height = (width * flagSheet.height) / w
+  const edge = width * 0.05
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(x - edge, y - edge, width + edge * 2, height + edge * 2)
+  ctx.drawImage(flagSheet, FLAGS.indexOf(flag) * w, 0, w, flagSheet.height, x, y, width, height)
+}
+
 function drawTile(ctx: Ctx, unit: number, index: number) {
   const tile = TILES[index]
   const box = BOXES[index]
@@ -225,6 +248,7 @@ function drawTile(ctx: Ctx, unit: number, index: number) {
       const high = (wide * ART_HEIGHT) / ART_WIDTH
       const y0 = area.z - area.height / 2 + 0.03
       drawArt(ctx, tile.name, px(area.x - wide / 2), px(y0), wide * unit)
+      drawFlag(ctx, tile.flag, px(area.x - wide / 2 + 0.03), px(y0 + 0.03), 0.38 * unit)
       // 그림 아래 남은 자리에 이름과 값을 쓴다.
       const rest = area.z + area.height / 2 - y0 - high
       write(tile.name, area.x, y0 + high + rest * 0.33, 0.22, wide - 0.04)

@@ -10,7 +10,7 @@ import { Dice } from './Dice'
 import { Lands } from './Lands'
 import { BOARD_HALF, BOXES } from './layout'
 import { Pieces } from './Pieces'
-import { boardTexture } from './textures'
+import { boardTexture, flagsReady } from './textures'
 
 /** 이보다 많이 끌면 누른 것이 아니라 시점을 돌린 것으로 본다. */
 const TAP_SLOP = 8
@@ -19,14 +19,16 @@ const FRAME_MATERIAL = new MeshLambertMaterial({ color: '#e9b04d' })
 
 function Board({ onTile }: { onTile: (tile: number) => void }) {
   const invalidate = useThree((s) => s.invalidate)
-  const [fontReady, setFontReady] = useState(false)
-  // 제목 글꼴이 늦게 와도 보드에 반영되게 다시 그린다.
-  const map = useMemo(() => boardTexture(), [fontReady])
+  const [ready, setReady] = useState(0)
+  // 제목 글꼴과 국기가 늦게 와도 보드에 반영되게 다시 그린다.
+  const map = useMemo(() => boardTexture(), [ready])
   useEffect(() => () => map.dispose(), [map])
   useEffect(() => invalidate(), [invalidate, map])
   useEffect(() => {
     let live = true
-    document.fonts.load("700 40px 'Gowun Batang'", '지구 한 바퀴').then(() => { if (live) setFontReady(true) }, () => {})
+    const redraw = () => { if (live) setReady((n) => n + 1) }
+    const font = document.fonts.load("700 40px 'Gowun Batang'", '지구 한 바퀴').catch(() => [])
+    Promise.all([font, flagsReady()]).then(redraw)
     return () => { live = false }
   }, [])
   return (
