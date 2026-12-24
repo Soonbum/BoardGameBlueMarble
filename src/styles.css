@@ -279,7 +279,7 @@ tr[data-now] { background: #f7d774; font-weight: 700; }
 .land-name span { margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; }
 .buildings { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .buildings button { display: grid; align-content: center; min-height: 56px; padding: 4px 2px; font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.buildings small { font-size: 12px; white-space: nowrap; }
+.buildings small { font-size: 12px; word-break: keep-all; }
 .sheet .buildings button[aria-pressed='true'] { background: var(--night); border-color: var(--night); color: #fff; }
 .sell { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 .sell button { min-height: 44px; font-size: 14px; }
@@ -316,6 +316,18 @@ tr[data-now] { background: #f7d774; font-weight: 700; }
   .buttons button { flex: 1; padding: 0 8px; }
 }
 
+/* 좁은 화면에서는 이름과 돈을 두 줄로 나눠 긴 금액이 이름을 가리지 않게 한다. */
+@media (max-width: 760px), (max-height: 500px) {
+  .score li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 6px; }
+  .score .coin { grid-row: 1 / 3; }
+  .who { display: flex; gap: 5px; align-items: baseline; }
+  .who .name { min-width: 0; }
+  .who .tag { flex: none; }
+  .cash { display: contents; }
+  .cash b { grid-area: 2 / 2 / 3 / 4; text-align: left; line-height: 1.2; }
+  .cash small { grid-area: 1 / 3; }
+}
+
 /* 휴대전화를 눕힌 화면: 판이 작아지지 않게 조작을 오른쪽에 세운다. */
 @media (max-height: 500px) and (min-width: 560px) {
   .game { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); }
@@ -323,7 +335,7 @@ tr[data-now] { background: #f7d774; font-weight: 700; }
   .top { grid-column: 2; grid-row: 1; gap: 6px; padding: 6px max(8px, env(safe-area-inset-right)) 0 8px; }
   .top nav button { min-height: 36px; padding: 0 4px; font-size: 13px; }
   .score { grid-template-columns: 1fr 1fr; gap: 4px; }
-  .score li { min-height: 38px; gap: 5px; padding: 2px 6px; }
+  .score li { min-height: 38px; gap: 0 5px; padding: 2px 6px; }
   .score .coin { width: 20px; height: 20px; }
   .cash b { font-size: 14px; }
   .who { font-size: 12px; }

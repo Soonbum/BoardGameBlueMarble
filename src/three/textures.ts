@@ -179,7 +179,7 @@ function icon(ctx: Ctx, kind: Tile['kind'], x: number, y: number, size: number, 
 }
 
 const TINTS: Partial<Record<Tile['kind'], string>> = {
-  start: '#e2553d', island: '#2a8c82', fund: '#d08a1d', terminal: '#3d5ba9', key: '#f7d774', donation: '#cfe3bd', resort: '#cfe6ee',
+  start: '#e2553d', island: '#2a8c82', fund: '#d08a1d', terminal: '#3d5ba9', key: '#f7d774', donation: '#cfe3bd', special: '#cfe6ee',
 }
 
 /** 띠를 뺀 나머지 자리의 가운데. 글자는 어느 변이든 아래쪽 화면에서 바로 읽힌다. */
@@ -235,7 +235,7 @@ function drawTile(ctx: Ctx, unit: number, index: number) {
     write(tile.name, box.x, box.z + 0.54, 0.24, 1.36, '#fffaf0')
   } else {
     const area = textArea(index)
-    if (tile.kind === 'city' || tile.kind === 'resort') {
+    if (tile.kind === 'city' || tile.kind === 'special') {
       const band = bandBox(index)
       // 지역 색은 가는 띠로만 칠해, 띠 전체를 덮는 주인 색과 헷갈리지 않게 한다.
       const [x, y, w, h] = [px(band.x - band.width / 2), px(band.z - band.depth / 2), band.width * unit, band.depth * unit]
@@ -248,7 +248,7 @@ function drawTile(ctx: Ctx, unit: number, index: number) {
       const high = (wide * ART_HEIGHT) / ART_WIDTH
       const y0 = area.z - area.height / 2 + 0.03
       drawArt(ctx, tile.name, px(area.x - wide / 2), px(y0), wide * unit)
-      drawFlag(ctx, tile.flag, px(area.x - wide / 2 + 0.03), px(y0 + 0.03), 0.38 * unit)
+      if (tile.flag) drawFlag(ctx, tile.flag, px(area.x - wide / 2 + 0.03), px(y0 + 0.03), 0.38 * unit)
       // 그림 아래 남은 자리에 이름과 값을 쓴다.
       const rest = area.z + area.height / 2 - y0 - high
       const { name } = tile

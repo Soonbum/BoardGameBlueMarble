@@ -6,11 +6,13 @@ import {
 
 // 같은 주소(github.io)를 쓰는 다른 게임과 섞이지 않게 이름을 붙인다.
 const SETTINGS_KEY = 'worldlap:settings:v1'
-const GAME_KEY = 'worldlap:game:v1'
+// v2: 돈을 천원 단위로 센다. 만원 단위였던 v1과는 섞이면 안 된다.
+const GAME_KEY = 'worldlap:game:v2'
 
 export interface Settings {
   playerCount: number
   deckMode: DeckMode
+  earlySpecial: boolean
   /** 항상 4명분을 보관해 인원을 줄였다 늘려도 이름과 색이 남는다. */
   players: PlayerConfig[]
 }
@@ -20,6 +22,7 @@ const DEFAULT_COLORS = ['#d9402f', '#2f7fe0', '#f2b61f', '#8b4fc4']
 export const defaultSettings = (): Settings => ({
   playerCount: 2,
   deckMode: 'ordered',
+  earlySpecial: true,
   players: DEFAULT_COLORS.map((color, i) => ({ name: `플레이어 ${i + 1}`, color, design: 'pawn' })),
 })
 
@@ -43,6 +46,7 @@ export function parseSettings(raw: unknown): Settings {
   return {
     playerCount: isCount(raw.playerCount) ? raw.playerCount : base.playerCount,
     deckMode: isDeckMode(raw.deckMode) ? raw.deckMode : base.deckMode,
+    earlySpecial: isBool(raw.earlySpecial) ? raw.earlySpecial : base.earlySpecial,
     players: base.players.map((p, i) => (isConfig(players[i]) ? players[i] : p)),
   }
 }
@@ -53,7 +57,8 @@ const isPlayer = (v: unknown): v is Player =>
   isBool(v.flying) && isBool(v.home) && isBool(v.bankrupt) && isCards(v.held)
 
 const isDue = (v: unknown, last: number): v is Due =>
-  isObject(v) && ['toll', 'fee'].includes(v.kind as string) && isInt(v.amount, 1) &&
+  isObject(v) && ['toll', 'fee', 'flight'].includes(v.kind as string) && isInt(v.amount, 1) &&
+  (v.kind === 'flight' ? isTile(v.fly) : v.fly === undefined) &&
   (isInt(v.to, 0, last) || ['bank', 'fund', 'others'].includes(v.to as string))
 
 /** 저장본이 망가졌거나 형식이 다르면 null */
@@ -76,7 +81,7 @@ export function parseGame(raw: unknown): GameState | null {
   if (phase === 'buy' && (!landAt(status[raw.turn].tile) || lands[status[raw.turn].tile])) return null
   if (!isBool(raw.declared) || !isBool(raw.bonus) || !isInt(raw.doubles, 0, 3) || !isInt(raw.fund, 0)) return null
   if (!Array.isArray(dice) || dice.length !== 2 || !dice.every((d) => isInt(d, 1, 6))) return null
-  if (!isDeckMode(raw.deckMode) || !isCards(deck) || !isCards(discard)) return null
+  if (!isDeckMode(raw.deckMode) || !isBool(raw.earlySpecial) || !isCards(deck) || !isCards(discard)) return null
   // 열쇠는 어디에 있든 한 장씩만 있어야 한다.
   const cards = [...deck, ...discard, ...status.flatMap((p) => p.held), ...(raw.card === null ? [] : [raw.card])]
   if (cards.length !== CARDS.length || new Set(cards).size !== CARDS.length) return null

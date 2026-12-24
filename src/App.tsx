@@ -21,7 +21,7 @@ export function App() {
     const players = settings.players
       .slice(0, settings.playerCount)
       .map((p, i) => ({ ...p, name: p.name.trim() || `플레이어 ${i + 1}` }))
-    const game = createGame(players, settings.deckMode)
+    const game = createGame(players, settings.deckMode, settings.earlySpecial)
     saveGame(game)
     open(game)
   }

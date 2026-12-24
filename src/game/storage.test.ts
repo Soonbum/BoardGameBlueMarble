@@ -13,7 +13,7 @@ it('망가진 저장본은 버린다', () => {
   const bad = [
     null, 1, {}, { ...g, turn: 9 }, { ...g, status: [] }, { ...g, phase: 'pay' }, { ...g, deck: g.deck.slice(1) },
     { ...g, lands: g.lands.map((_, i) => (i === 0 ? { owner: 0, building: 0 } : null)) },
-    { ...g, status: g.status.map((s) => ({ ...s, debt: 200 })) }, { ...g, phase: 'buy' },
+    { ...g, status: g.status.map((s) => ({ ...s, debt: 2000 })) }, { ...g, phase: 'buy' },
   ]
   for (const raw of bad) expect(parseGame(raw)).toBeNull()
 })
