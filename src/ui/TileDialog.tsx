@@ -1,4 +1,4 @@
-import { BUILDING_NAMES, buildingCost, BUILDINGS, JET, landAt, TILES, tollOf, type Tile } from '../game/board'
+import { BUILDING_NAMES, buildingCost, BUILDINGS, SHUTTLE, landAt, TILES, tollOf, type Tile } from '../game/board'
 import { CARDS } from '../game/cards'
 import { DONATION, ISLAND_TURNS, FLIGHT_FEE, LOAN_UNIT, SALARY, type GameState } from '../game/engine'
 import { won } from '../game/money'
@@ -9,11 +9,11 @@ import { Picture } from './Picture'
 
 const about = (game: GameState): Record<Exclude<Tile['kind'], 'city' | 'special'>, string> => ({
   start: `닿거나 지날 때마다 월급 ${won(SALARY)}을 받습니다. 빚이 있으면 월급에서 ${won(LOAN_UNIT)}을 자동으로 갚습니다.`,
-  island: `${ISLAND_TURNS}번 쉽니다. 더블이 나오면 한 번 더 굴려 그만큼 움직이고, 구조 무전기를 쓰면 바로 굴립니다.`,
-  fund: `모인 기부금을 모두 받습니다. 지금 ${won(game.fund)}이 모였습니다.`,
-  terminal: `다음 차례에 주사위 대신 원하는 칸을 골라 떠납니다. 전세기에 다른 주인이 있으면 ${won(FLIGHT_FEE)}을 냅니다.`,
-  key: `행운 열쇠를 한 장 뽑습니다. 모두 ${CARDS.length}장입니다.`,
-  donation: `나눔 기금에 ${won(DONATION)}을 냅니다.`,
+  island: `${ISLAND_TURNS}번 쉽니다. 더블이 나오면 한 번 더 굴려 그만큼 움직이고, 특수 무전기를 쓰면 바로 굴립니다.`,
+  fund: `모인 사회복지기금을 모두 받습니다. 지금 ${won(game.fund)}이 모였습니다.`,
+  terminal: `다음 차례에 주사위 대신 원하는 칸을 골라 떠납니다. 콜롬비아호에 다른 주인이 있으면 ${won(FLIGHT_FEE)}을 냅니다.`,
+  key: `황금열쇠를 한 장 뽑습니다. 모두 ${CARDS.length}장입니다.`,
+  donation: `사회복지기금에 ${won(DONATION)}을 냅니다.`,
 })
 
 export function TileDialog({ game, play, tile, onClose }: { game: GameState; play: Play; tile: number; onClose: () => void }) {
@@ -30,7 +30,7 @@ export function TileDialog({ game, play, tile, onClose }: { game: GameState; pla
       <p className="lead">
         땅값 {won(land!.price)}
         {t.kind === 'special' && ' · 건물을 지을 수 없는 특수 땅'}
-        {tile === JET && <><br />주인은 전세기 터미널에서 떠나는 사람에게 {won(FLIGHT_FEE)}을 받습니다.</>}
+        {tile === SHUTTLE && <><br />주인은 우주여행에서 떠나는 사람에게 {won(FLIGHT_FEE)}을 받습니다.</>}
         <br />
         {owned
           ? <span className="owner"><Coin player={game.players[owned.owner]} index={owned.owner} /> {game.players[owned.owner].name}의 땅</span>

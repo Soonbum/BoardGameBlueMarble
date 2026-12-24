@@ -101,10 +101,10 @@ function World({ game, shown, selected, resetKey, onTile, onDice }: SceneProps) 
         color="#fff1d6"
         castShadow
         shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
-        shadow-camera-left={-8}
-        shadow-camera-right={8}
-        shadow-camera-top={8}
-        shadow-camera-bottom={-8}
+        shadow-camera-left={-8.6}
+        shadow-camera-right={8.6}
+        shadow-camera-top={8.6}
+        shadow-camera-bottom={-8.6}
         shadow-camera-far={40}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}

@@ -1,7 +1,7 @@
 import {
-  buildingCost, ISLAND, JET, landAt, TERMINAL, TILE_COUNT, TILES, tollOf, type Building,
+  buildingCost, FUND, ISLAND, SHUTTLE, landAt, TERMINAL, TILE_COUNT, TILES, tollOf, type Building,
 } from './board'
-import { CARDS } from './cards'
+import { CARDS, PRIZES } from './cards'
 import { MAN, won } from './money'
 
 export const PLAYER_COUNTS = [2, 3, 4] as const
@@ -13,7 +13,9 @@ export const MAX_LOAN = 100 * MAN
 /** 대출은 이 단위로 빌리고, 한 바퀴마다 이만큼 자동으로 갚는다. */
 export const LOAN_UNIT = 10 * MAN
 export const DONATION = 15 * MAN
-/** 남이 가진 전세기를 탈 때 내는 돈 */
+/** 특수 무전기를 은행에 팔 때 받는 돈 */
+export const RADIO_PRICE = 20 * MAN
+/** 남이 가진 콜롬비아호로 우주여행을 떠날 때 내는 돈 */
 export const FLIGHT_FEE = 20 * MAN
 export const ISLAND_TURNS = 3
 
@@ -27,11 +29,13 @@ export interface Player {
   debt: number
   tile: number
   laps: number
-  /** 외딴섬에서 더 쉬어야 하는 차례 수 */
+  /** 무인도에서 더 쉬어야 하는 차례 수 */
   island: number
-  /** 다음 차례에 전세기를 탄다. */
+  /** 다음 차례에 우주여행을 떠난다. */
   flying: boolean
-  /** 1회전 종료 선언 뒤 출발 공항에 들어왔다. */
+  /** 초대권으로 와서 요금 없이 떠난다. */
+  invited: boolean
+  /** 1회전 종료 선언 뒤 출발지에 들어왔다. */
   home: boolean
   bankrupt: boolean
   /** 가지고 있는 열쇠의 카드 번호(0부터) */
@@ -39,10 +43,11 @@ export interface Player {
 }
 export interface Land { owner: number; building: Building }
 export interface Due {
-  /** flight는 다 내고 나서 떠날 칸 fly로 간다. */
-  kind: 'toll' | 'fee' | 'flight'
+  /** ride는 특수 땅 via의 탈것 값이다. 다 내고 나서 fly로 간다. */
+  kind: 'toll' | 'fee' | 'ride'
   amount: number
-  to: number | 'bank' | 'fund' | 'others'
+  to: number | 'bank' | 'fund'
+  via?: number
   fly?: number
 }
 /** 화면이 따라 그릴 마지막 움직임. 새 움직임마다 id가 커진다. */
@@ -89,7 +94,7 @@ export function createGame(players: PlayerConfig[], deckMode: DeckMode, earlySpe
   return {
     players,
     status: players.map(() => ({
-      cash: startCash(players.length), debt: 0, tile: 0, laps: 0, island: 0, flying: false, home: false, bankrupt: false, held: [],
+      cash: startCash(players.length), debt: 0, tile: 0, laps: 0, island: 0, flying: false, invited: false, home: false, bankrupt: false, held: [],
     })),
     lands: TILES.map(() => null),
     round: 1,
@@ -151,7 +156,7 @@ export function canCover(g: GameState): boolean {
   if (!g.due) return true
   const means = g.status[g.turn].cash +
     landsOf(g, g.turn).reduce((sum, t) => sum + landRefund(g, t), 0) +
-    loanRoom(g)
+    loanRoom(g) + (heldCard(g, 'radio') === undefined ? 0 : RADIO_PRICE)
   return means >= g.due.amount
 }
 
@@ -207,26 +212,26 @@ function strand(g: GameState, dice = false) {
 function settleOnIsland(g: GameState) {
   me(g).island = ISLAND_TURNS
   g.bonus = false
-  g.notice = `${g.notice} 외딴섬에서 ${ISLAND_TURNS}번 쉽니다.`.trim()
+  g.notice = `${g.notice} 무인도에서 ${ISLAND_TURNS}번 쉽니다.`.trim()
   finish(g)
 }
 
-/** 앞으로 steps칸. 출발 공항에 닿거나 지나면 월급과 상환을 먼저 처리한다. */
-function advance(g: GameState, steps: number, dice = false) {
+/** 앞으로 steps칸. 출발지에 닿거나 지나면 월급과 상환을 먼저 처리하고, 도착해서 arrive를 한다. */
+function advance(g: GameState, steps: number, dice = false, arrive = land) {
   const path: number[] = []
   for (let i = 1; i <= steps; i++) {
     const tile = (me(g).tile + i) % TILE_COUNT
     path.push(tile)
-    // 종료를 선언했으면 공항에서 멈춘다.
+    // 종료를 선언했으면 출발지에서 멈춘다.
     if (tile === 0 && g.round === 1 && g.declared) break
   }
   travel(g, path, dice)
-  if (!path.includes(0)) return land(g)
+  if (!path.includes(0)) return arrive(g)
   me(g).laps++
-  payday(g)
+  payday(g, arrive)
 }
 
-function payday(g: GameState) {
+function payday(g: GameState, arrive: (g: GameState) => void) {
   // 월급이 상환금보다 많아서 상환 때문에 돈이 모자라는 일은 없다.
   const paid = Math.min(LOAN_UNIT, me(g).debt)
   me(g).cash += SALARY - paid
@@ -238,12 +243,19 @@ function payday(g: GameState) {
     g.notice += ' 1회전을 마쳤습니다.'
     return finish(g)
   }
-  land(g)
+  arrive(g)
 }
 
 /** 지금 이 땅에서 이용료를 받는지 */
 const collects = (g: GameState, tile: number) =>
   g.round === 2 || (g.earlySpecial && TILES[tile].kind === 'special')
+
+function takeFund(g: GameState) {
+  const got = g.fund > 0 ? `사회복지기금으로 모인 ${won(g.fund)}을 받았습니다.` : '사회복지기금이 아직 비어 있습니다.'
+  g.notice = `${g.notice} ${got}`.trim()
+  me(g).cash += g.fund
+  g.fund = 0
+}
 
 function land(g: GameState) {
   const { tile } = me(g)
@@ -266,9 +278,7 @@ function land(g: GameState) {
   } else if (t.kind === 'donation') {
     charge(g, { kind: 'fee', amount: DONATION, to: 'fund' })
   } else if (t.kind === 'fund') {
-    g.notice = g.fund > 0 ? `나눔 기금에 모인 ${won(g.fund)}을 받았습니다.` : '나눔 기금이 아직 비어 있습니다.'
-    me(g).cash += g.fund
-    g.fund = 0
+    takeFund(g)
     finish(g)
   } else if (t.kind === 'island') {
     settleOnIsland(g)
@@ -330,7 +340,7 @@ export const rollDice = (g: GameState, dice: Dice) => act(g, g.phase === 'roll',
     return finish(n)
   }
   if (double && ++n.doubles === 3) {
-    n.notice = '더블이 세 번 나와 외딴섬으로 갑니다.'
+    n.notice = '더블이 세 번 나와 무인도로 갑니다.'
     return strand(n, true)
   }
   n.bonus = double
@@ -339,15 +349,21 @@ export const rollDice = (g: GameState, dice: Dice) => act(g, g.phase === 'roll',
 
 export const flyTo = (g: GameState, tile: number) =>
   act(g, g.phase === 'travel' && tile !== me(g).tile && tile >= 0 && tile < TILE_COUNT, (n) => {
-    const owner = n.lands[JET]?.owner
     n.notice = ''
-    if (owner !== undefined && owner !== n.turn && collects(n, JET)) {
-      charge(n, { kind: 'flight', amount: FLIGHT_FEE, to: owner, fly: tile })
-    } else depart(n, tile)
+    if (me(n).invited) depart(n, tile)
+    else ride(n, SHUTTLE, FLIGHT_FEE, tile)
   })
+
+/** 특수 땅 via의 탈것으로 tile까지 간다. 다른 주인이 있으면 값을 먼저 낸다. */
+function ride(g: GameState, via: number, amount: number, tile: number) {
+  const owner = g.lands[via]?.owner
+  if (owner !== undefined && owner !== g.turn && collects(g, via)) charge(g, { kind: 'ride', amount, to: owner, via, fly: tile })
+  else depart(g, tile)
+}
 
 function depart(g: GameState, tile: number) {
   me(g).flying = false
+  me(g).invited = false
   advance(g, (tile - me(g).tile + TILE_COUNT) % TILE_COUNT)
 }
 /** 낼 돈을 처리한 뒤의 일 */
@@ -371,7 +387,8 @@ export const skipLand = (g: GameState) => act(g, g.phase === 'buy', (n) => {
   finish(n)
 })
 
-export const applyCard = (g: GameState) => act(g, g.phase === 'card' && g.card !== null, (n) => {
+/** prize는 장기자랑에서 한 사람이 주는 상금이다. */
+export const applyCard = (g: GameState, prize = 0) => act(g, g.phase === 'card' && g.card !== null && PRIZES.includes(prize), (n) => {
   const index = n.card!
   const { effect, title } = CARDS[index]
   const p = me(n)
@@ -379,10 +396,19 @@ export const applyCard = (g: GameState) => act(g, g.phase === 'card' && g.card !
   n.notice = ''
   if (effect.type === 'keep') {
     p.held.push(index)
-    n.notice = `'${title}'을 챙겼습니다.`
+    n.notice = `'${title}' 열쇠를 챙겼습니다.`
     return finish(n)
   }
   n.discard.push(index)
+  const collect = (each: number) => {
+    for (const i of alive(n)) {
+      if (i === n.turn) continue
+      const paid = Math.min(each, n.status[i].cash)
+      n.status[i].cash -= paid
+      p.cash += paid
+    }
+    finish(n)
+  }
   const fee = (amount: number, to: Due['to']) => (amount > 0 ? charge(n, { kind: 'fee', amount, to }) : finish(n))
   switch (effect.type) {
     case 'gain':
@@ -396,18 +422,30 @@ export const applyCard = (g: GameState) => act(g, g.phase === 'card' && g.card !
       return land(n)
     }
     case 'island': return strand(n)
-    case 'terminal':
-      travel(n, [TERMINAL])
-      return land(n)
-    case 'collect':
-      for (const i of alive(n)) {
-        if (i === n.turn) continue
-        const paid = Math.min(effect.each, n.status[i].cash)
-        n.status[i].cash -= paid
-        p.cash += paid
+    case 'invite':
+      advance(n, (TERMINAL - p.tile + TILE_COUNT) % TILE_COUNT)
+      // 1회전 종료 선언 뒤에는 출발지에서 멈출 수 있다.
+      p.invited = p.flying
+      return
+    case 'ride': return ride(n, effect.via, tollOf(effect.via, 0), effect.tile)
+    case 'tour':
+      advance(n, TILE_COUNT, false, finish)
+      if (n.motion.path.includes(FUND)) takeFund(n)
+      return
+    case 'halfSale': {
+      const value = (t: number) => landAt(t)!.price + buildingCost(t, n.lands[t]!.building)
+      const [best] = landsOf(n, n.turn).sort((a, b) => value(b) - value(a))
+      if (best === undefined) n.notice = '가진 땅이 없어 팔지 않습니다.'
+      else {
+        const price = landRefund(n, best)
+        n.notice = `${TILES[best].name}: ${won(price)}에 팔았습니다.`
+        p.cash += price
+        n.lands[best] = null
       }
       return finish(n)
-    case 'treat': return fee(effect.each * (alive(n).length - 1), 'others')
+    }
+    case 'talent': return collect(prize)
+    case 'collect': return collect(effect.each)
     case 'upkeep': {
       const rates = [0, effect.villa, effect.villa * 2, effect.tower, effect.hotel]
       const total = landsOf(n, n.turn).reduce((sum, t) => sum + rates[n.lands[t]!.building], 0)
@@ -419,10 +457,7 @@ export const applyCard = (g: GameState) => act(g, g.phase === 'card' && g.card !
 
 function give(g: GameState, amount: number, to: Due['to']) {
   if (to === 'fund') g.fund += amount
-  else if (to === 'others') {
-    const others = alive(g).filter((i) => i !== g.turn)
-    for (const i of others) g.status[i].cash += Math.floor(amount / others.length)
-  } else if (to !== 'bank') g.status[to].cash += amount
+  else if (to !== 'bank') g.status[to].cash += amount
 }
 
 export const payDue = (g: GameState) =>
@@ -432,7 +467,7 @@ export const payDue = (g: GameState) =>
     me(n).cash -= amount
     give(n, amount, to)
     n.notice = typeof to === 'number'
-      ? `${nameOf(n, to)}에게 ${due.kind === 'flight' ? '전세기 요금' : '이용료'} ${won(amount)}을 냈습니다.`
+      ? `${nameOf(n, to)}에게 ${due.via === undefined ? '이용료' : `${TILES[due.via].name} 요금`} ${won(amount)}을 냈습니다.`
       : `${won(amount)}을 냈습니다.`
     settled(n, due)
   })
@@ -445,7 +480,7 @@ const useHeld = (n: GameState, card: number) => {
 export const useVoucher = (g: GameState) =>
   act(g, g.due?.kind === 'toll' && heldCard(g, 'voucher') !== undefined, (n) => {
     useHeld(n, heldCard(n, 'voucher')!)
-    n.notice = '무료 숙박권을 써서 이용료를 내지 않았습니다.'
+    n.notice = '우대권을 써서 이용료를 내지 않았습니다.'
     finish(n)
   })
 
@@ -456,7 +491,14 @@ export const useRadio = (g: GameState) =>
     n.notice = '무전기로 구조를 불렀습니다. 주사위를 굴리세요.'
   })
 
-/** 열쇠나 기부금, 전세기 요금은 낼 방법이 없으면 가진 현금만 내고 넘어간다. 파산은 이용료로만 한다. */
+export const canSellRadio = (g: GameState) =>
+  ['roll', 'travel', 'buy', 'pay', 'end', 'build'].includes(g.phase) && heldCard(g, 'radio') !== undefined
+export const sellRadio = (g: GameState) => act(g, canSellRadio(g), (n) => {
+  useHeld(n, heldCard(n, 'radio')!)
+  me(n).cash += RADIO_PRICE
+})
+
+/** 열쇠나 사회복지기금, 탈것 요금은 낼 방법이 없으면 가진 현금만 내고 넘어간다. 파산은 이용료로만 한다. */
 export const payPartly = (g: GameState) => act(g, g.due !== null && g.due.kind !== 'toll' && !canCover(g), (n) => {
   const { cash } = me(n)
   const due = n.due!
@@ -469,11 +511,12 @@ export const payPartly = (g: GameState) => act(g, g.due !== null && g.due.kind !
 /** 이용료를 마련할 방법이 없을 때만 파산한다. 남은 현금은 받을 사람에게 가고 땅은 주인 없는 땅이 된다. */
 export const goBankrupt = (g: GameState) => act(g, g.due?.kind === 'toll' && !canCover(g), (n) => {
   const p = me(n)
-  const spare = p.cash + landsOf(n, n.turn).reduce((sum, t) => sum + landRefund(n, t), 0)
+  const radio = heldCard(n, 'radio') === undefined ? 0 : RADIO_PRICE
+  const spare = p.cash + radio + landsOf(n, n.turn).reduce((sum, t) => sum + landRefund(n, t), 0)
   give(n, spare, n.due!.to)
   for (const t of landsOf(n, n.turn)) n.lands[t] = null
   n.discard.push(...p.held)
-  Object.assign(p, { cash: 0, held: [], bankrupt: true, island: 0, flying: false })
+  Object.assign(p, { cash: 0, held: [], bankrupt: true, island: 0, flying: false, invited: false })
   n.fallen.push(n.turn)
   const name = nameOf(n)
   passTurn(n)
@@ -484,10 +527,10 @@ export const endTurn = (g: GameState) => act(g, g.phase === 'end', passTurn)
 
 export const declareEnd = (g: GameState) => act(g, canDeclare(g), (n) => {
   n.declared = true
-  // 이미 한 바퀴 이상 돌고 공항에 서 있으면 들어온 것으로 친다.
+  // 이미 한 바퀴 이상 돌고 출발지에 서 있으면 들어온 것으로 친다.
   for (const p of n.status) if (!p.bankrupt && p.tile === 0 && p.laps > 0) p.home = true
   if (n.phase === 'roll' && me(n).home) passTurn(n)
-  if (n.round === 1) n.notice = '1회전 종료를 선언했습니다. 모두 출발 공항에 들어오면 끝납니다.'
+  if (n.round === 1) n.notice = '1회전 종료를 선언했습니다. 모두 출발지에 들어오면 끝납니다.'
 })
 
 /** 1회전 뒤 건물 구매를 마치고 다음 사람에게 넘긴다. */

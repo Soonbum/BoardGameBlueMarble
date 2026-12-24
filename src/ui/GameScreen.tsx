@@ -1,6 +1,6 @@
 import { Component, useState, type ReactNode } from 'react'
 import { landAt, TILES, tollOf } from '../game/board'
-import { CARDS } from '../game/cards'
+import { CARDS, PRIZES } from '../game/cards'
 import * as engine from '../game/engine'
 import type { Dice, GameState } from '../game/engine'
 import { won } from '../game/money'
@@ -29,7 +29,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 const throwDice = (): Dice => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]
 
-const DUE_NAMES = { toll: '이용료', fee: '낼 돈', flight: '요금' }
+const DUE_NAMES = { toll: '이용료', fee: '낼 돈', ride: '요금' }
 
 /** 지금 할 일을 설명하는 한 문장 */
 function message(g: GameState): string {
@@ -37,7 +37,7 @@ function message(g: GameState): string {
   switch (g.phase) {
     case 'roll':
       if (g.bonus) return `${g.notice} 더블! 한 번 더 굴리세요.`.trim()
-      if (me.island > 0) return `외딴섬입니다. 더블이 나오면 나갑니다. (${me.island}번 남음)`
+      if (me.island > 0) return `무인도입니다. 더블이 나오면 나갑니다. (${me.island}번 남음)`
       return g.notice || '주사위를 굴리세요.'
     case 'travel': return '떠날 칸을 보드에서 누르거나 목록에서 고르세요.'
     case 'buy': {
@@ -45,10 +45,10 @@ function message(g: GameState): string {
       const short = me.cash < land.price ? ' 현금이 모자랍니다.' : ''
       return `${withTopic(land.name)} 비어 있습니다. 땅값 ${won(land.price)}, 이용료 ${won(tollOf(me.tile, 0))}.${short}`
     }
-    case 'card': return '행운 열쇠를 뽑았습니다.'
+    case 'card': return CARDS[g.card!].effect.type === 'talent' ? '다른 플레이어들이 한 사람당 줄 상금을 고르세요.' : '황금열쇠를 뽑았습니다.'
     case 'pay': {
-      const { kind, amount, to } = g.due!
-      const owner = typeof to === 'number' ? `${g.players[to].name}의 ${kind === 'flight' ? '전세기' : TILES[me.tile].name}. ` : ''
+      const { kind, amount, to, via } = g.due!
+      const owner = typeof to === 'number' ? `${g.players[to].name}의 ${TILES[via ?? me.tile].name}. ` : ''
       const short = amount - me.cash
       const need = !engine.canCover(g) ? ' 대출하고 다 팔아도 모자랍니다.' : short > 0 ? ` ${won(short)}이 모자랍니다.` : ''
       return `${owner}${DUE_NAMES[kind]} ${won(amount)}.${need}`
@@ -79,7 +79,7 @@ function PayActions({ game, play }: { game: GameState; play: Play }) {
   return (
     <>
       {kind === 'toll' && engine.heldCard(game, 'voucher') !== undefined && (
-        <button type="button" onClick={() => play(engine.useVoucher)}>숙박권 쓰기</button>
+        <button type="button" onClick={() => play(engine.useVoucher)}>우대권 쓰기</button>
       )}
       {loanable && <button type="button" onClick={() => play((g) => engine.borrow(g, loan))}>{won(loan)} 대출</button>}
       <button type="button" className="primary" disabled={cash < amount} onClick={() => play(engine.payDue)}>{won(amount)} 내기</button>
@@ -128,7 +128,13 @@ function Actions({ game, play, roll, target, onTarget, onFly, onLands }: ActionP
         </>
       )
     }
-    case 'card': return <button type="button" className="primary" onClick={() => play(engine.applyCard)}>확인</button>
+    case 'card':
+      if (CARDS[game.card!].effect.type === 'talent') {
+        return PRIZES.map((prize) => (
+          <button key={prize} type="button" onClick={() => play((g) => engine.applyCard(g, prize))}>{prize ? `${won(prize)}씩` : '상금 없음'}</button>
+        ))
+      }
+      return <button type="button" className="primary" onClick={() => play((g) => engine.applyCard(g))}>확인</button>
     case 'pay': return <PayActions game={game} play={play} />
     case 'end': return <button type="button" className="primary" onClick={() => play(engine.endTurn)}>차례 마치기</button>
     case 'build':
@@ -205,7 +211,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
         )}
         {card !== null && (
           <article className="card" aria-live="polite">
-            <span>행운 열쇠 {card + 1}번</span>
+            <span>황금열쇠 {card + 1}번</span>
             <h2>{CARDS[card].title}</h2>
             <p>{CARDS[card].text}</p>
           </article>
@@ -257,7 +263,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
       {dialog === 'declare' && (
         <Confirm
           title="1회전 종료 선언" action="종료 선언" onClose={close} onConfirm={() => play(engine.declareEnd)}
-          text="이제부터 출발 공항에 들어온 말은 멈춥니다. 모두 들어오면 1회전이 끝납니다. 선언은 되돌릴 수 없습니다."
+          text="이제부터 출발지에 들어온 말은 멈춥니다. 모두 들어오면 1회전이 끝납니다. 선언은 되돌릴 수 없습니다."
         />
       )}
       {dialog === 'settle' && (

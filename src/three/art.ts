@@ -58,28 +58,87 @@ function brush(c: Ctx) {
 type Brush = ReturnType<typeof brush>
 
 const ART: Record<string, (b: Brush) => void> = {
-  // 구름 위를 나는 작은 전세기
-  전세기: ({ sky, oval, fill, c, poly, line }) => {
+  // 구름 위로 솟는 세모 날개 여객기
+  콩코드여객기: ({ sky, oval, fill, c, poly, line }) => {
     sky('#2f6fc4', '#ffd9b8')
-    oval('#fff1c4', 132, 58, 12)
-    for (const [x, y, w] of [[24, 74, 34], [84, 82, 44], [142, 76, 30], [120, 18, 16]]) oval('#ffffff', x, y, w, w * 0.24)
+    oval('#fff1c4', 134, 62, 11)
+    for (const [x, y, w] of [[24, 78, 34], [84, 84, 44], [146, 80, 26], [30, 16, 16]]) oval('#ffffff', x, y, w, w * 0.22)
     c.save()
-    c.translate(76, 42)
-    c.rotate(-0.16)
-    poly('#c9d3da', -8, 0, 14, 0, -16, -26, -24, -26)
+    c.translate(78, 44)
+    c.rotate(-0.24)
+    poly('#c3ced6', 26, 0, -34, -20, -44, -20, -34, 0)
     fill('#fbf6e8', () => {
-      c.moveTo(-50, -4)
-      c.quadraticCurveTo(-20, -11, 32, -10)
-      c.quadraticCurveTo(52, -7, 58, 2)
-      c.quadraticCurveTo(48, 9, 26, 9)
-      c.lineTo(-24, 9)
-      c.quadraticCurveTo(-42, 7, -50, -4)
+      c.moveTo(-64, 0)
+      c.quadraticCurveTo(-30, -7, 30, -5)
+      c.lineTo(50, -2)
+      c.lineTo(74, 6)
+      c.quadraticCurveTo(40, 6, 20, 5)
+      c.lineTo(-40, 5)
+      c.quadraticCurveTo(-54, 4, -64, 0)
     })
-    poly('#e2553d', -50, -3, -58, -26, -46, -26, -30, -7)
-    poly('#e2553d', -8, 4, 16, 4, -18, 32, -28, 32)
-    line('#e2553d', 2.5, -38, 3, 50, 4)
-    for (let x = -20; x < 30; x += 9) oval('#2f5468', x, -3, 2.3, 2.8)
-    poly('#2f5468', 36, -7, 46, -5, 50, -1, 38, -1)
+    poly('#e2553d', -58, -1, -58, -22, -50, -22, -30, -4)
+    poly('#dfe6ea', 34, 3, -30, 27, -44, 27, -36, 3)
+    for (const x of [-34, -24]) line('#51626e', 4, x, 20, x + 13, 16)
+    for (let x = -24; x < 34; x += 7) oval('#2f5468', x, -1.5, 1.5, 1.8)
+    poly('#2f5468', 42, -3, 50, -2, 54, 0, 44, 0)
+    c.restore()
+  },
+  // 굴뚝이 둘인 커다란 유람선
+  '퀸 엘리자베스호': ({ sky, oval, poly, rect, windows, line }) => {
+    sky('#f29a6b', '#ffe9bf')
+    oval('#fff6d6', 128, 30, 13)
+    rect('#24668c', 0, 62, 160, 28)
+    for (const [x, y, w] of [[108, 14, 12], [122, 9, 9], [76, 15, 11], [90, 9, 8]]) oval('#fff3e2', x, y, w, w * 0.45)
+    rect('#fbf6e8', 40, 40, 86, 12)
+    rect('#fbf6e8', 50, 31, 66, 10)
+    rect('#fbf6e8', 46, 24, 14, 10)
+    rect('#2f5468', 47, 26, 12, 3)
+    for (const x of [70, 94]) {
+      poly('#d9483b', x, 31, x + 3, 13, x + 13, 13, x + 13, 31)
+      poly('#26323c', x + 2.3, 17, x + 3, 13, x + 13, 13, x + 13, 17)
+    }
+    windows('#4b86a6', 54, 34, 10, 1, 6.2, 0, 3, 3)
+    windows('#4b86a6', 44, 44, 13, 1, 6.3, 0, 3, 3)
+    line('#26323c', 1.5, 34, 50, 34, 22)
+    poly('#1f3247', 12, 50, 138, 50, 130, 74, 30, 74)
+    poly('#b8412f', 27, 69, 131.7, 69, 130, 74, 30, 74)
+    windows('#ffe7a8', 38, 56, 14, 1, 6.6, 0, 2.5, 2.5)
+    line('#ffffff', 2.5, 18, 76, 80, 72, 142, 76)
+    for (const [x, y] of [[8, 84], [66, 85], [124, 83]]) line('#8ec8dc', 2, x, y, x + 8, y - 4, x + 18, y)
+  },
+  // 지구 위를 나는 우주왕복선
+  콜롬비아호: ({ sky, oval, poly, fill, c, rect }) => {
+    sky('#0f1d3d', '#23407c')
+    for (let i = 0; i < 26; i++) oval('#fff4d0', (i * 61) % 160, (i * 37) % 62, i % 4 ? 0.7 : 1.3)
+    oval('#e8dcc0', 136, 20, 9)
+    oval('#d0c2a2', 133, 18, 2)
+    oval('#2d8fc4', 80, 176, 116, 104)
+    for (const [x, y, rx] of [[40, 86, 18], [92, 80, 22], [132, 88, 14]]) oval('#66ad6a', x, y, rx, 5)
+    c.save()
+    c.translate(74, 42)
+    c.rotate(-0.3)
+    poly('#f7a934', -44, -6, -66, 0, -44, 6)
+    poly('#cfd8de', 8, 2, -22, 26, -42, 26, -36, 2)
+    poly('#26323c', -22, 26, -42, 26, -41, 22, -17, 22)
+    fill('#fbf8f0', () => {
+      c.moveTo(-42, -9)
+      c.lineTo(26, -9)
+      c.quadraticCurveTo(46, -7, 52, 3)
+      c.quadraticCurveTo(46, 9, 30, 9)
+      c.lineTo(-42, 9)
+    })
+    fill('#26323c', () => {
+      c.moveTo(52, 3)
+      c.quadraticCurveTo(46, 9, 30, 9)
+      c.lineTo(-42, 9)
+      c.lineTo(-42, 6)
+      c.lineTo(30, 5)
+    })
+    poly('#e6ebee', -42, -9, -48, -30, -36, -30, -20, -9)
+    poly('#26323c', 28, -6, 38, -5, 42, -1, 30, -1)
+    rect('#d5dde2', -14, -9, 34, 2)
+    rect('#51626e', -46, -7, 5, 5)
+    rect('#51626e', -46, 1, 5, 5)
     c.restore()
   },
   // 사막의 피라미드와 강가 야자수
@@ -127,7 +186,7 @@ const ART: Record<string, (b: Brush) => void> = {
     for (const [x, y] of [[12, 74], [28, 80], [132, 78], [150, 82]]) oval('#6d8f4e', x, y, 9, 7)
   },
   // 화산섬과 돌하르방, 유채꽃
-  제주: ({ sky, poly, rect, oval, line }) => {
+  제주도: ({ sky, poly, rect, oval, line }) => {
     sky('#58b0e0', '#e4f4f5')
     poly('#5f9468', 0, 62, 52, 28, 66, 26, 74, 30, 88, 26, 100, 29, 160, 60, 160, 70, 0, 70)
     rect('#2b8fae', 0, 58, 160, 12)
