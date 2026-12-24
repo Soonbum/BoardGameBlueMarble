@@ -14,6 +14,3 @@ it('카드로 움직이면 말 소리만, 제자리면 주사위 소리만 난�
   expect(hitsOf(motion(false, 2), 1100, 240).map((h) => h.kind)).toEqual(['step', 'step'])
   expect(hitsOf(motion(true, 0), 1100, 240).every((h) => h.kind === 'dice')).toBe(true)
 })
-it('아주 빠르게 움직이면 도착하는 소리만 낸다', () => {
-  expect(steps(false, 12, 1)).toEqual([12])
-})

@@ -3,10 +3,10 @@ import type { GameState, Motion } from './engine'
 import { playMotion, stopSound } from './sound'
 import { saveGame } from './storage'
 
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-export const DICE_MS = reduced ? 1 : 1100
+// 말이 어디로 가는지 보여 주는 움직임이라, 기기에서 애니메이션 효과를 꺼 두어도 같은 속도로 보여 준다.
+export const DICE_MS = 1100
 /** 한 칸 가는 시간. 멀리 갈수록 빨라진다. */
-export const stepMs = (steps: number) => (reduced ? 1 : Math.min(240, 2600 / Math.max(1, steps)))
+export const stepMs = (steps: number) => Math.min(240, 2600 / Math.max(1, steps))
 export const motionMs = ({ dice, path }: Motion) => (dice ? DICE_MS : 0) + path.length * stepMs(path.length)
 
 /**
