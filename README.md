@@ -1,31 +1,57 @@
 # 지구 한 바퀴 (BoardGameBlueMarble)
 
 three.js와 React로 만든 3D 세계 도시 보드게임입니다. 한 기기에서 2명, 3명, 4명이 돌아가며 합니다.
-땅을 사고 이용료를 받는 방식의 게임으로, 가족끼리 하려고 만든 비공개 저장소입니다.
+땅을 사고 이용료를 받는 방식의 게임으로, 가족끼리 하려고 만들었습니다.
 칸 순서, 금액, 열쇠 효과는 부루마불의 규칙을 따릅니다. 게임 제목, 보드와 땅 그림, 열쇠 문장은 이 저장소에서 새로 만들었고 원작의 로고, 그림, 문장은 쓰지 않습니다.
 
-## 실행
+## 온라인으로 바로 하기
 
-Node.js 22 이상이 필요합니다.
+**https://soonbum.github.io/BoardGameBlueMarble/**
+
+설치 없이 PC나 폰의 브라우저에서 열면 됩니다. 저장소를 공개해 둔 동안에만 열리며, 비공개로 바꾸면 이 주소는 닫힙니다. 그때는 아래처럼 PC에 설치해서 합니다.
+
+## PC에 설치해서 하기
+
+### 처음 한 번
+
+1. [Node.js](https://nodejs.org) 22 이상(LTS)을 설치합니다.
+2. 코드를 받습니다. 둘 중 편한 방법을 쓰세요.
+   - Git이 있으면: `git clone https://github.com/Soonbum/BoardGameBlueMarble.git`
+   - Git이 없으면: GitHub 저장소 화면에서 **Code → Download ZIP**을 눌러 받은 뒤 압축을 풉니다.
+3. 받은 폴더에서 명령 프롬프트(cmd)를 엽니다. Windows에서는 탐색기로 `package.json`이 보이는 폴더를 열고 주소창에 `cmd`를 입력하면 됩니다.
+4. 필요한 파일을 설치합니다.
+
+   ```bash
+   npm install
+   ```
+
+### 할 때마다
+
+1. 받은 폴더에서 실행합니다. 게임을 빌드한 뒤 바로 켭니다.
+
+   ```bash
+   npm run play
+   ```
+
+2. PC에서는 http://localhost:4173/ 을 엽니다.
+3. 폰에서는 PC와 같은 와이파이에 연결하고, 창에 나온 `Network` 주소(예: `http://192.168.0.10:4173/`)를 엽니다.
+4. 끝낼 때는 실행한 창에서 Ctrl+C를 누릅니다.
+
+설치한 뒤에는 인터넷이 없어도 PC에서 할 수 있습니다. 폰에서 열리지 않으면 PC와 폰이 같은 와이파이인지, Windows 방화벽에서 Node.js의 개인 네트워크 접속을 허용했는지 확인하세요.
+
+### 새 버전 받기
+
+Git으로 받았으면 `git pull`을, ZIP으로 받았으면 ZIP을 새로 받아 압축을 풉니다. 그다음 `npm install`과 `npm run play`를 다시 실행합니다.
+
+## 개발
 
 ```bash
-npm install
 npm run dev      # 개발 서버
 npm test         # 규칙·저장 테스트
 npm run build    # dist/에 정적 파일 생성
 ```
 
-## PC와 폰에서 플레이
-
-저장소가 비공개라 인터넷 주소로는 열리지 않습니다. PC에서 게임을 켜고 같은 와이파이의 폰으로 접속합니다.
-
-1. PC에 [Node.js](https://nodejs.org) 22 이상을 설치합니다.
-2. 저장소를 받은 폴더에서 처음 한 번 `npm install`을 실행합니다.
-3. `npm run play`를 실행합니다.
-4. PC에서는 `Local` 주소를, 폰에서는 `Network` 주소(예: `http://192.168.0.10:4173/`)를 엽니다.
-
-폰에서 열리지 않으면 PC와 폰이 같은 와이파이인지, Windows 방화벽에서 Node.js의 개인 네트워크 접속을 허용했는지 확인하세요.
-끝낼 때는 실행한 창에서 Ctrl+C를 누릅니다. 업데이트를 받을 때는 `git pull` 뒤에 `npm install`과 `npm run play`를 다시 실행합니다.
+`dist/`의 `index.html`은 더블클릭으로는 열리지 않으므로 `npm run play`로 실행하거나 웹 서버에 올려야 합니다.
 
 ## 자동 확인
 
