@@ -47,7 +47,7 @@ function message(g: GameState): string {
       const short = me.cash < land.price ? ' 현금이 모자랍니다.' : ''
       return `${withTopic(land.name)} 비어 있습니다. 땅값 ${won(land.price)}, 이용료 ${won(tollOf(me.tile, 0))}.${short}`
     }
-    case 'card': return CARDS[g.card!].effect.type === 'talent' ? '다른 플레이어들이 한 사람당 줄 상금을 고르세요.' : '황금열쇠를 뽑았습니다.'
+    case 'card': return CARDS[g.card!].effect.type === 'talent' ? '다른 플레이어들이 상금을 고르세요.' : '황금열쇠를 뽑았습니다.'
     case 'pay': {
       const { kind, amount, to, via } = g.due!
       const owner = typeof to === 'number' ? `${g.players[to].name}의 ${TILES[via ?? me.tile].name}. ` : ''
@@ -133,7 +133,7 @@ function Actions({ game, play, roll, target, onTarget, onFly, onLands }: ActionP
     case 'card':
       if (CARDS[game.card!].effect.type === 'talent') {
         return PRIZES.map((prize) => (
-          <button key={prize} type="button" onClick={() => play((g) => engine.applyCard(g, prize))}>{prize ? `${won(prize)}씩` : '상금 없음'}</button>
+          <button key={prize} type="button" onClick={() => play((g) => engine.applyCard(g, prize))}>{prize ? won(prize) : '없음'}</button>
         ))
       }
       return <button type="button" className="primary" onClick={() => play((g) => engine.applyCard(g))}>확인</button>

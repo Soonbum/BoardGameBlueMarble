@@ -288,17 +288,17 @@ describe('특수 칸과 열쇠', () => {
     expect(p(e.applyCard(withCard('고속도로')))).toMatchObject({ tile: 0, cash: 3200, laps: 1 })
   })
   it('뒤로 가도 월급을 받지 않는다', () => {
-    expect(p(e.applyCard(withCard('이사')))).toMatchObject({ tile: 10, cash: 3000 })
+    expect(p(e.applyCard(withCard('이사')))).toMatchObject({ tile: 9, cash: 3000 })
   })
-  it('생일에는 1천원씩 가진 만큼만 받는다', () => {
+  it('생일에는 1만원씩 가진 만큼만 받는다', () => {
     const cash = (n: GameState) => n.status.map((s) => s.cash)
     const g = setup((s) => { s.phase = 'card'; s.card = CARDS.findIndex((c) => c.title === '생일 축하'); p(s, 2).cash = 0 }, 3)
-    expect(cash(e.applyCard(g))).toEqual([3001, 2999, 0])
+    expect(cash(e.applyCard(g))).toEqual([3010, 2990, 0])
   })
-  it('장기자랑 상금은 정해진 금액에서 다른 사람들이 고른다', () => {
-    const g = withCard('장기자랑')
+  it('파티 초대권 상금은 정해진 금액에서 고르고 은행이 준다', () => {
+    const g = withCard('파티 초대권')
     expect(e.applyCard(g, 500)).toBe(g)
-    expect(p(e.applyCard(g, 10)).cash).toBe(3010)
+    expect(e.applyCard(g, 100).status.map((s) => s.cash)).toEqual([3100, 3000])
     expect(p(e.applyCard(g)).cash).toBe(3000)
   })
   it('반액 대매출은 건물까지 쳐서 가장 비싼 땅을 판다', () => {
@@ -336,18 +336,23 @@ describe('특수 칸과 열쇠', () => {
     expect(p(e.applyCard(withCard('항공여행'))).tile).toBe(tileNamed('타이베이'))
   })
   it('초대권으로 가면 콜롬비아호 요금을 내지 않는다', () => {
-    const g = e.applyCard(withCard('우주여행 초대권', (s) => { s.round = 2; s.lands[SHUTTLE] = { owner: 1, building: 0 } }))
+    const g = e.applyCard(withCard('우주여행 초청장', (s) => { s.round = 2; s.lands[SHUTTLE] = { owner: 1, building: 0 } }))
     expect(p(g)).toMatchObject({ tile: TERMINAL, flying: true, invited: true })
     expect(p(e.flyTo({ ...g, phase: 'travel' }, 35))).toMatchObject({ tile: 35, cash: 3000, invited: false })
   })
-  it('무전기는 은행에 팔 수 있고, 팔 수 있으면 파산하지 않는다', () => {
-    const g = second((s) => {
-      s.phase = 'pay'
-      s.due = { kind: 'toll', amount: 200, to: 1 }
-      Object.assign(p(s), { cash: 0, debt: 1000, held: [CARDS.findIndex((c) => c.title === '특수 무전기')] })
-    })
-    expect(e.goBankrupt(g)).toBe(g)
-    expect(p(e.sellRadio(g))).toMatchObject({ cash: 200, held: [] })
+  it('무전기는 돈이 있는 다른 사람에게만 판다', () => {
+    const radio = CARDS.findIndex((c) => c.title === '특수 무전기')
+    const g = setup((s) => { p(s).held = [radio]; p(s, 2).cash = 199 }, 3)
+    expect(e.radioBuyers(g)).toEqual([1])
+    expect(e.sellRadio(g, 2)).toBe(g)
+    const sold = e.sellRadio(g, 1)
+    expect(p(sold)).toMatchObject({ cash: 3200, held: [] })
+    expect(p(sold, 1)).toMatchObject({ cash: 2800, held: [radio] })
+  })
+  it('열쇠는 실물과 같은 30장이다', () => {
+    expect(CARDS).toHaveLength(30)
+    const numbers = (title: string) => CARDS.flatMap((c, i) => (c.title === title ? [i + 1] : []))
+    expect([numbers('우대권'), numbers('반액 대매출'), numbers('이사')]).toEqual([[13, 26], [24, 30], [10, 28]])
   })
 })
 
@@ -386,7 +391,7 @@ function bot(g: GameState, random: () => number): GameState {
     case 'card': return e.applyCard(g, pick(PRIZES))
     case 'pay': {
       for (const action of [e.useVoucher, e.payDue, e.payPartly, e.goBankrupt]) if (action(g) !== g) return action(g)
-      const sold = e.sellRadio(g)
+      const sold = e.sellRadio(g, pick(e.radioBuyers(g)))
       if (sold !== g) return sold
       const loan = e.borrow(g, 100)
       return loan !== g ? loan : e.sellLand(g, pick(e.landsOf(g, g.turn)))
