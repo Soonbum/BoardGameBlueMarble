@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { PLAYER_COUNTS, type DeckMode, type PlayerConfig } from '../game/engine'
+import { PLAYER_COUNTS, startCash, type DeckMode, type PlayerConfig } from '../game/engine'
+import { won } from '../game/money'
 import type { Settings } from '../game/storage'
 import { getDesign, PIECE_DESIGNS } from '../three/pieceDesigns'
 import { inkOn } from '../three/textures'
@@ -51,6 +52,7 @@ export function SetupScreen({ settings, onChange, onStart, onResume }: Props) {
             </label>
           ))}
         </fieldset>
+        <p className="hint">한 사람당 {won(startCash(settings.playerCount))}으로 시작합니다.</p>
       </section>
 
       <section>

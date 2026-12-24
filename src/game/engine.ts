@@ -6,10 +6,11 @@ import { won } from './money'
 
 export const PLAYER_COUNTS = [2, 3, 4] as const
 export const MAX_PLAYERS = 4
-export const START_CASH = 300
+/** 둘이 하면 땅을 더 많이 사게 되므로 넉넉히 시작한다. */
+export const startCash = (players: number) => (players === 2 ? 600 : 300)
 export const SALARY = 20
 export const MAX_LOAN = 100
-/** 대출은 이 단위로 빌리고, 한 바퀴마다 적어도 이만큼 갚는다. */
+/** 대출은 이 단위로 빌리고, 한 바퀴마다 이만큼 자동으로 갚는다. */
 export const LOAN_UNIT = 10
 export const DONATION = 15
 export const ISLAND_TURNS = 3
@@ -36,7 +37,7 @@ export interface Player {
 }
 export interface Land { owner: number; building: Building }
 export interface Due {
-  kind: 'toll' | 'repay' | 'fee'
+  kind: 'toll' | 'fee'
   amount: number
   to: number | 'bank' | 'fund' | 'others'
 }
@@ -82,7 +83,7 @@ export function createGame(players: PlayerConfig[], deckMode: DeckMode, random =
   return {
     players,
     status: players.map(() => ({
-      cash: START_CASH, debt: 0, tile: 0, laps: 0, island: 0, flying: false, home: false, bankrupt: false, held: [],
+      cash: startCash(players.length), debt: 0, tile: 0, laps: 0, island: 0, flying: false, home: false, bankrupt: false, held: [],
     })),
     lands: TILES.map(() => null),
     round: 1,
@@ -128,9 +129,7 @@ export function buildingChange(g: GameState, tile: number, to: Building): number
 
 export const loanRoom = (g: GameState, player = g.turn) => MAX_LOAN - g.status[player].debt
 
-/** 상환금은 새 대출로 막을 수 없다. */
-export const canBorrow = (g: GameState) =>
-  g.phase !== 'over' && g.phase !== 'card' && g.due?.kind !== 'repay' && loanRoom(g) > 0
+export const canBorrow = (g: GameState) => g.phase !== 'over' && g.phase !== 'card' && loanRoom(g) > 0
 export const canRepay = (g: GameState) =>
   g.phase !== 'over' && g.phase !== 'pay' && g.phase !== 'card' && g.status[g.turn].debt > 0 && g.status[g.turn].cash > 0
 export const canBuild = (g: GameState) =>
@@ -145,7 +144,7 @@ export function canCover(g: GameState): boolean {
   if (!g.due) return true
   const means = g.status[g.turn].cash +
     landsOf(g, g.turn).reduce((sum, t) => sum + landRefund(g, t), 0) +
-    (g.due.kind === 'repay' ? 0 : loanRoom(g))
+    loanRoom(g)
   return means >= g.due.amount
 }
 
@@ -205,7 +204,7 @@ function settleOnIsland(g: GameState) {
   finish(g)
 }
 
-/** 앞으로 steps칸. 출발 공항에 닿거나 지나면 상환과 월급을 먼저 처리한다. */
+/** 앞으로 steps칸. 출발 공항에 닿거나 지나면 월급과 상환을 먼저 처리한다. */
 function advance(g: GameState, steps: number, dice = false) {
   const path: number[] = []
   for (let i = 1; i <= steps; i++) {
@@ -217,17 +216,19 @@ function advance(g: GameState, steps: number, dice = false) {
   travel(g, path, dice)
   if (!path.includes(0)) return land(g)
   me(g).laps++
-  if (me(g).debt > 0) charge(g, { kind: 'repay', amount: Math.min(LOAN_UNIT, me(g).debt), to: 'bank' })
-  else payday(g)
+  payday(g)
 }
 
 function payday(g: GameState) {
-  me(g).cash += SALARY
-  g.notice = `월급 ${won(SALARY)}을 받았습니다.`
+  // 월급이 상환금보다 많아서 상환 때문에 돈이 모자라는 일은 없다.
+  const paid = Math.min(LOAN_UNIT, me(g).debt)
+  me(g).cash += SALARY - paid
+  me(g).debt -= paid
+  g.notice = `월급 ${won(SALARY)}을 받${paid > 0 ? `아 빚 ${won(paid)}을 갚` : ''}았습니다.`
   if (g.round === 1 && g.declared) {
     me(g).home = true
     g.bonus = false
-    g.notice = `월급 ${won(SALARY)}을 받고 1회전을 마쳤습니다.`
+    g.notice += ' 1회전을 마쳤습니다.'
     return finish(g)
   }
   land(g)
@@ -398,13 +399,9 @@ function give(g: GameState, amount: number, to: Due['to']) {
 
 export const payDue = (g: GameState) =>
   act(g, g.phase === 'pay' && g.due !== null && me(g).cash >= g.due.amount, (n) => {
-    const { kind, amount, to } = n.due!
+    const { amount, to } = n.due!
     me(n).cash -= amount
     n.due = null
-    if (kind === 'repay') {
-      me(n).debt -= amount
-      return payday(n)
-    }
     give(n, amount, to)
     n.notice = typeof to === 'number'
       ? `${nameOf(n, to)}에게 이용료 ${won(amount)}을 냈습니다.`
@@ -431,8 +428,17 @@ export const useRadio = (g: GameState) =>
     n.notice = '무전기로 구조를 불렀습니다. 주사위를 굴리세요.'
   })
 
-/** 마련할 방법이 없을 때만 파산한다. 남은 현금은 받을 사람에게 가고 땅은 주인 없는 땅이 된다. */
-export const goBankrupt = (g: GameState) => act(g, g.phase === 'pay' && !canCover(g), (n) => {
+/** 열쇠나 기부금은 낼 방법이 없으면 가진 현금만 내고 넘어간다. 파산은 이용료로만 한다. */
+export const payPartly = (g: GameState) => act(g, g.due?.kind === 'fee' && !canCover(g), (n) => {
+  const { cash } = me(n)
+  give(n, cash, n.due!.to)
+  me(n).cash = 0
+  n.notice = `모자라서 가진 돈 ${won(cash)}만 냈습니다.`
+  finish(n)
+})
+
+/** 이용료를 마련할 방법이 없을 때만 파산한다. 남은 현금은 받을 사람에게 가고 땅은 주인 없는 땅이 된다. */
+export const goBankrupt = (g: GameState) => act(g, g.due?.kind === 'toll' && !canCover(g), (n) => {
   const p = me(n)
   const spare = p.cash + landsOf(n, n.turn).reduce((sum, t) => sum + landRefund(n, t), 0)
   give(n, spare, n.due!.to)
