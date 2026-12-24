@@ -4,6 +4,8 @@ import { CARDS, PRIZES } from '../game/cards'
 import * as engine from '../game/engine'
 import type { Dice, GameState } from '../game/engine'
 import { won } from '../game/money'
+import { setSound } from '../game/sound'
+import { loadSound, saveSound } from '../game/storage'
 import { useGame } from '../game/useGame'
 import { Scene } from '../three/Scene'
 import { BankDialog } from './BankDialog'
@@ -160,7 +162,13 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [target, setTarget] = useState<number | null>(null)
   const [resetKey, setResetKey] = useState(0)
+  const [sound, setSoundOn] = useState(loadSound)
   const close = () => setDialog(null)
+  const toggleSound = () => {
+    setSoundOn(!sound)
+    setSound(!sound)
+    saveSound(!sound)
+  }
 
   const player = shown.players[shown.turn]
   const traveling = shown.phase === 'travel' && !moving
@@ -186,6 +194,7 @@ export function GameScreen({ initial, onExit, onRestart }: Props) {
         <Scoreboard game={shown} />
         <nav>
           <button type="button" onClick={() => setResetKey((k) => k + 1)}>시점 초기화</button>
+          <button type="button" onClick={toggleSound}>{sound ? '소리 끄기' : '소리 켜기'}</button>
           <button type="button" onClick={() => setDialog('rules')}>규칙</button>
           <button type="button" onClick={onExit}>나가기</button>
         </nav>

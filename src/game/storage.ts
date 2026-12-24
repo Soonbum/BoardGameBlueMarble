@@ -8,6 +8,7 @@ import {
 const SETTINGS_KEY = 'worldlap:settings:v1'
 // v3: 40칸 보드. 돈은 천원 단위다. 칸과 돈의 단위가 다른 이전 저장본과는 섞이면 안 된다.
 const GAME_KEY = 'worldlap:game:v3'
+const SOUND_KEY = 'worldlap:sound:v1'
 
 export interface Settings {
   playerCount: number
@@ -113,3 +114,6 @@ export const loadSettings = () => parseSettings(read(SETTINGS_KEY))
 export const saveSettings = (settings: Settings) => write(SETTINGS_KEY, settings)
 export const loadGame = () => parseGame(read(GAME_KEY))
 export const saveGame = (game: GameState) => write(GAME_KEY, game)
+/** 끈 적이 없으면 소리를 낸다. */
+export const loadSound = () => read(SOUND_KEY) !== false
+export const saveSound = (on: boolean) => write(SOUND_KEY, on)
