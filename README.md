@@ -77,6 +77,7 @@ npm run build    # dist/에 정적 파일 생성
 | `src/game/engine.ts` | 게임 규칙 (화면과 무관한 순수 함수) |
 | `src/game/storage.ts` | local storage 저장과 검증 |
 | `src/game/useGame.ts` | 규칙과 화면 연결, 움직이는 시간 |
+| `src/game/sound.ts` | 주사위와 말 효과음 (파일 없이 코드로 만듦) |
 | `src/three/` | 3D 화면 |
 | `src/three/art.ts` | 땅마다 있는 그림 (코드로 직접 그림) |
 | `src/three/pieceDesigns.tsx` | 말 디자인 목록 |

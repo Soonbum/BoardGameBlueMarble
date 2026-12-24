@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GameState, Motion } from './engine'
+import { playMotion, stopSound } from './sound'
 import { saveGame } from './storage'
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -22,6 +23,7 @@ export function useGame(initial: GameState) {
   useEffect(() => () => {
     window.clearTimeout(timer.current)
     locked.current = false
+    stopSound()
     setShown(latest.current)
   }, [])
 
@@ -38,6 +40,7 @@ export function useGame(initial: GameState) {
       return
     }
     locked.current = true
+    playMotion(next.motion, DICE_MS, stepMs(next.motion.path.length))
     timer.current = window.setTimeout(() => {
       locked.current = false
       setShown(next)
